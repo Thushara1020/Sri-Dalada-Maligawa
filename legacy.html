@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="si">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ශ්‍රී දළදා මාලිගාව · Kandy Walk 3D</title>
+<meta name="description" content="Walk from Kandy Lake through the Ambarawa to the halls of Sri Dalada Maligawa, its museums and the four devalayas in this artistic 3D tour. Available in English and Sinhala.">
+<meta name="theme-color" content="#172d30">
+<link rel="icon" href="lotus.svg" type="image/svg+xml">
+<link rel="stylesheet" href="walk.css">
+</head>
+<body>
+<main id="tour">
+ <div id="scene" tabindex="0" role="application" aria-label="3D walking tour. Use W A S D to walk and drag to look around.">
+  <canvas id="world"></canvas><canvas id="gpu" hidden></canvas><canvas id="air"></canvas>
+ </div>
+ <div class="shade"></div>
+ <header class="hud">
+  <div class="identity">
+   <img src="lotus.svg" alt=""><div><h1 data-text="title">Sri Dalada Maligawa</h1>
+   <div class="eyebrow" data-text="city">Kandy, Sri Lanka</div></div>
+  </div>
+  <nav aria-label="Tour settings">
+   <button id="enter" class="textButton"><span data-icon="door"></span><span id="enterText">Enter temple</span></button>
+   <button id="language" class="round glass" aria-label="සිංහල" title="සිංහල">සිං</button>
+   <button id="time" class="round glass" data-icon="sun" data-label="evening"></button>
+   <button id="sound" class="round glass" data-icon="muted" data-label="listen"></button>
+   <button id="expand" class="round glass" data-icon="expand" data-label="full"></button>
+   <button id="help" class="round glass" data-icon="help" data-label="help"></button>
+  </nav>
+ </header>
+ <div id="place" class="hud">
+  <div class="counter"><span id="placepin" data-icon="pin"></span><span data-text="point">Viewpoint</span><span id="count"></span></div>
+  <button id="about" data-label="more"><span id="placeName"></span><span data-icon="info"></span></button>
+  <div class="actions">
+   <button id="previous" class="round glass" data-icon="previous" data-label="previous"></button>
+   <button id="next" class="round glass" data-icon="next" data-label="next"></button>
+   <button id="guide" class="textButton"><span id="playIcon" data-icon="play"></span><span id="guideText" data-text="guide">Guided walk</span></button>
+  </div>
+ </div>
+ <div id="keys" class="hud">
+  <span class="set"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span data-text="walk">Walk</span></span>
+  <span class="set"><span data-icon="mouse"></span><span data-text="look">Drag to look</span></span>
+  <button class="set" id="camera" data-label="angle"><kbd>C</kbd><span data-text="camera">Camera</span></button>
+ </div>
+ <div id="touchPad" class="glass hud" aria-label="Move"><span></span><i></i></div>
+ <button id="map" class="hud" data-label="map">
+  <canvas id="mini" width="330" height="330"></canvas>
+  <span class="mapSymbol"><span data-icon="map"></span><span data-text="allPlaces">25 places</span></span>
+ </button>
+ <button id="highCam" class="round glass hud" data-icon="camera" data-label="angle"></button>
+ <button id="exitPhoto" class="round glass" data-icon="eye" data-label="show" hidden></button>
+ <div id="notice" aria-live="polite" role="status"></div>
+ <div id="transition"></div>
+ <div id="loading">
+  <img src="lotus.svg" alt=""><b data-text="title">ශ්‍රී දළදා මාලිගාව</b>
+  <div class="eyebrow" data-text="city">මහනුවර, ශ්‍රී ලංකාව</div>
+  <div class="track"><div id="progress"></div></div>
+  <p id="loadingLabel" data-text="preparing">සංචාරය සූදානම් කරමින්…</p>
+  <noscript>මෙම ගොනුව Chrome, Edge හෝ Safari බ්‍රවුසරයෙන් විවෘත කරන්න. JavaScript සක්‍රිය කර තිබිය යුතුයි.</noscript>
+ </div>
+ <dialog id="panel" aria-labelledby="dialogTitle">
+  <button id="close" data-icon="close" class="round" data-label="close"></button>
+  <div class="eyebrow" id="kicker"></div><h2 id="dialogTitle"></h2>
+  <div id="details"></div>
+ </dialog>
+</main>
+<script src="paint.js"></script>
+<script src="engine.js"></script>
+<script src="world.js"></script>
+<script src="precincts.js"></script>
+<script src="heritage.js"></script>
+<script src="graphics.js"></script>
+<script src="guide.js"></script>
+<script src="continuous.js"></script>
+<script src="walk.js"></script>
+</body></html>

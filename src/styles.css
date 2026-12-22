@@ -1,0 +1,19 @@
+#root{position:fixed;inset:0;width:100%;height:100%}
+#scene>div{width:100%;height:100%}
+#scene canvas{touch-action:none}
+#scene:focus-visible{outline:2px solid var(--gold);outline-offset:-3px}
+.webgl-message{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:30px;background:#172d30;color:var(--cream);z-index:20;font:700 18px var(--sans)}
+#loading{z-index:100}
+#loading .textButton{padding:14px 22px;border-radius:30px;background:#ffe3a2;color:#172d30}
+#place{bottom:var(--bottom)}
+.place-entry{display:contents}
+.directory .place-entry>.section{grid-column:1/-1}
+.directory .place-entry>button{width:100%;text-align:left;justify-content:flex-start}
+.directory #morePlaces{margin-top:0}
+#panel::backdrop{background:rgba(10,29,30,.48)}
+#time,#sound,#expand,#help{position:relative}
+@media(max-width:650px){
+ .directory #plan{order:-3}
+ #touchPad{touch-action:none}
+ #place{bottom:calc(var(--bottom) + 12px)}
+}

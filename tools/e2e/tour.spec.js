@@ -1,0 +1,118 @@
+import { test, expect } from '@playwright/test';
+
+async function load(page) {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  await page.goto('/?lang=en&debug=1');
+  await page.waitForFunction(() => window.__TEMPLE__?.ready, { timeout: 100000 });
+  await expect(page.locator('#loading')).toHaveCount(0);
+  return errors;
+}
+
+test('renders the original campus in React Three Fiber and supports manual controls', async ({ page }, info) => {
+  const errors = await load(page);
+  await expect(page.locator('canvas[data-engine="react-three-fiber"]')).toBeVisible();
+  await expect(page.locator('iframe')).toHaveCount(0);
+  expect(await page.evaluate(() => window.__TEMPLE__.counts.faces)).toBeGreaterThan(150000);
+  await page.screenshot({ path: info.outputPath('entrance.png') });
+  await page.evaluate(() => { const { player } = window.__TEMPLE__; player.setPose({ x: -60, z: 37, yaw: 0, pitch: .1 }); });
+  await page.keyboard.down('w'); await page.waitForTimeout(1100); await page.keyboard.up('w');
+  expect(await page.evaluate(() => window.__TEMPLE__.player.z)).toBeGreaterThan(39);
+  const before = await page.evaluate(() => { const { x, z, yaw } = window.__TEMPLE__.player; return { x, z, yaw }; });
+  await page.click('#map');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  if (info.project.name === 'mobile') {
+    await page.getByRole('button', { name: /17.*Raja Tusker/ }).scrollIntoViewIfNeeded();
+  }
+  await page.getByRole('button', { name: /17.*Raja Tusker/ }).click();
+  await expect(page.locator('#dialogTitle')).toHaveText('Raja Tusker Museum');
+  expect(await page.evaluate(() => { const { x, z, yaw } = window.__TEMPLE__.player; return { x, z, yaw }; })).toEqual(before);
+  await page.click('#close');
+  await page.click('#language'); await expect(page.locator('html')).toHaveAttribute('lang', 'si');
+  await page.click('#language'); await expect(page.locator('html')).toHaveAttribute('lang', 'en');
+  if (info.project.name === 'mobile') {
+    const pad = await page.locator('#touchPad').boundingBox();
+    await page.mouse.move(pad.x + pad.width / 2, pad.y + pad.height / 2);
+    await page.mouse.down(); await page.mouse.move(pad.x + pad.width / 2, pad.y + pad.height / 2 - 28);
+    await page.waitForTimeout(600); await page.mouse.up();
+    expect(await page.evaluate(() => window.__TEMPLE__.player.z)).toBeGreaterThan(before.z);
+  } else {
+    const yaw = await page.evaluate(() => window.__TEMPLE__.player.yaw);
+    await page.mouse.move(680, 400); await page.mouse.down(); await page.mouse.move(790, 420, { steps: 4 }); await page.mouse.up();
+    expect(await page.evaluate(() => window.__TEMPLE__.player.yaw)).not.toBe(yaw);
+  }
+  await page.click('#time');
+  await expect(page.locator('#time')).toHaveAttribute('aria-label', 'Switch to daylight');
+  await page.screenshot({ path: info.outputPath('walking.png') });
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(info.project.use.viewport.width);
+  expect(errors).toEqual([]);
+});
+
+test('main doorway and stairs retain their connected rooms without replacing the scene', async ({ page }, info) => {
+  const errors = await load(page);
+  const journey = await page.evaluate(() => {
+    const { player, model, scene } = window.__TEMPLE__;
+    const original = scene.uuid, visited = [];
+    player.reducedMotion = true; player.setPose({ x: 0, z: -.5, yaw: 0, pitch: .08 });
+    const checkpoints = [3.65, 10.36, 17.5, model.sites[6].view[2], model.sites[7].view[2], model.sites[8].view[2]];
+    for (const z of checkpoints) { player.move(0, z - player.z); visited.push({ expected: z, actual: player.z, place: model.nearest(player) }); }
+    const stairs = [[0, 39.8], [4.16, 39.8], [4.16, 46.9], [4.16, 48.8], [model.sites[9].view[0], model.sites[9].view[2]], [model.sites[10].view[0], model.sites[10].view[2]]];
+    const upper = [];
+    for (const [x, z] of stairs) { player.move(x - player.x, z - player.z); upper.push({ x: player.x, z: player.z, expectedX: x, expectedZ: z, place: model.nearest(player) }); }
+    return { visited, upper, original, current: scene.uuid, height: player.y };
+  });
+  for (const stop of journey.visited) expect(Math.abs(stop.actual - stop.expected)).toBeLessThan(.01);
+  expect(journey.visited.slice(-3).map(stop => stop.place)).toEqual([6, 7, 8]);
+  for (const stop of journey.upper) expect(Math.hypot(stop.x - stop.expectedX, stop.z - stop.expectedZ)).toBeLessThan(.01);
+  expect(journey.upper.slice(-2).map(stop => stop.place)).toEqual([9, 10]);
+  expect(journey.current).toBe(journey.original); expect(journey.height).toBeGreaterThan(4.8);
+  await expect(page.locator('#placeName')).toHaveText('Sacred chamber');
+  await page.screenshot({ path: info.outputPath('sacred-chamber.png') });
+  const back = await page.evaluate(() => {
+    const { player, model } = window.__TEMPLE__;
+    player.move(0, 39.8 - player.z); player.move(-4.16, 0); player.move(0, 17.5 - player.z);
+    return { x: player.x, z: player.z, place: model.nearest(player) };
+  });
+  expect(Math.abs(back.z - 17.5)).toBeLessThan(.01); expect(back.place).toBeLessThan(6);
+  expect(errors).toEqual([]);
+});
+
+test('the pictured Hevisi side staircase reaches the upstairs library and returns', async ({ page }, info) => {
+  const errors = await load(page);
+  const original = await page.evaluate(() => {
+    const { player, model, scene } = window.__TEMPLE__;
+    player.clear(); player.reducedMotion = true;
+    player.setPose({ x: 8.7, z: model.libraryAccess.z, yaw: Math.PI / 2, pitch: -.1 });
+    return scene.uuid;
+  });
+  await expect(page.locator('#placeName')).toHaveText('Hevisi Mandapaya');
+  await page.screenshot({ path: info.outputPath('library-staircase.png') });
+  if (info.project.name === 'mobile') {
+    const pad = await page.locator('#touchPad').boundingBox();
+    await page.mouse.move(pad.x + pad.width / 2, pad.y + pad.height / 2);
+    await page.mouse.down(); await page.mouse.move(pad.x + pad.width / 2, pad.y + pad.height / 2 - 32);
+  } else await page.keyboard.down('w');
+  await expect.poll(() => page.evaluate(() => window.__TEMPLE__.player.x), { timeout: 15000 }).toBeGreaterThan(17.9);
+  if (info.project.name === 'mobile') await page.mouse.up(); else await page.keyboard.up('w');
+  await expect(page.locator('#placeName')).toHaveText('Pattirippuwa library');
+  const arrival = await page.evaluate(() => {
+    const { player, model, scene } = window.__TEMPLE__;
+    return { place: model.nearest(player), height: model.terrain(player.x, player.z), scene: scene.uuid };
+  });
+  expect(arrival.place).toBe(11); expect(Math.abs(arrival.height - 3.3)).toBeLessThan(.03); expect(arrival.scene).toBe(original);
+  await page.screenshot({ path: info.outputPath('library-inside.png') });
+  const returned = await page.evaluate(() => {
+    const { player, model, scene } = window.__TEMPLE__;
+    const checkpoints = [[18.7, model.libraryAccess.z], [18.7, model.libraryAccess.z + 2.4], [21, model.libraryAccess.z + 2.4],
+      [18.7, model.libraryAccess.z + 2.4], [18.7, model.libraryAccess.z], [8.7, model.libraryAccess.z]];
+    const journey = [];
+    for (const [x, z] of checkpoints) {
+      player.move(x - player.x, z - player.z); journey.push({ x: player.x, z: player.z, expectedX: x, expectedZ: z });
+    }
+    return { journey, place: model.nearest(player), height: model.terrain(player.x, player.z), scene: scene.uuid };
+  });
+  for (const step of returned.journey) expect(Math.hypot(step.x - step.expectedX, step.z - step.expectedZ)).toBeLessThan(.01);
+  expect(returned.place).toBe(7); expect(returned.height).toBeLessThan(1.2); expect(returned.scene).toBe(original);
+  expect(errors).toEqual([]);
+});
