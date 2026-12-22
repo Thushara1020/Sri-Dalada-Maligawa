@@ -22,6 +22,7 @@ const icons={
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>';
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
 const copy={
+ openCanopyDoor:['Open Golden Canopy door','රන් වියනේ දොර අරින්න'],closeCanopyDoor:['Close Golden Canopy door','රන් වියනේ දොර වසන්න'],
  preparing:['Preparing your walk…','සංචාරය සූදානම් කරමින්…'],
  online:['Requires internet','අන්තර්ජාලය අවශ්‍යයි'],
  title:['Sri Dalada Maligawa','ශ්‍රී දළදා මාලිගාව'],city:['Kandy, Sri Lanka','මහනුවර, ශ්‍රී ලංකාව'],

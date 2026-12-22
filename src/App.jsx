@@ -156,7 +156,7 @@ function Game({ model, resources, lang, setLang, onReady, onError }) {
     };
   }, [modal, open, player, height, reset, interactDoor]);
   useEffect(() => { document.body.classList.toggle('photo', photo); return () => document.body.classList.remove('photo'); }, [photo]);
-  const doorActionSuffix=doorState.id==='library'?'LibraryDoor':doorState.id==='upper'?'UpperDoor':'Door';
+  const doorActionSuffix=doorState.id==='canopy'?'CanopyDoor':doorState.id==='library'?'LibraryDoor':doorState.id==='upper'?'UpperDoor':'Door';
   const doorActionLabel=t((doorState.open?'close':'open')+doorActionSuffix);
 
   return <main id="tour">

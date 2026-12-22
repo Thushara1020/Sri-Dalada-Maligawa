@@ -388,7 +388,7 @@ function grounds(){
 
 function tree(x,y,z,h,width,tone=0,obstacle=true){
  const k=h/10;
- group(x,y+h*.49,z,h,103);
+ const trunk=group(x,y+h*.49,z,h,103);trunk.vegetation={x,z,r:width*.65};
  let base=[x,y-.1,z],m=[x+rand(-.48,.48),y+h*.4,z+rand(-.52,.52)];
  beam(base,m,.51*k,.29*k,0x614637,8,'wood');
  const top=[m[0]-.49*k,y+h*.78,m[2]+.48*k];
@@ -405,7 +405,7 @@ function tree(x,y,z,h,width,tone=0,obstacle=true){
   leaf.push([c[0],c[1],c[2],width*rand(.43,.68),h*rand(.33,.53),'crown'+(tone>2&&rnd()<.51?2:tone),shade(white,rand(.69,1))])
  }
  for(let i=0;i<6;i++)leaf.push([x+rand(-.33,.33)*width,y+h*rand(.83,.99),z+rand(-.24,.24)*width,width*rand(.42,.69),h*rand(.29,.46),'crown'+tone,0xffffff]);
- for(let l of leaf)billboard(...l);
+ for(let l of leaf){billboard(...l);active.vegetation=trunk.vegetation;}
  if(obstacle)blocks.push([x,z,.68*k+.16])
 }
 function palm(x,y,z,h,k=1){

@@ -16,7 +16,8 @@ export class PlayerController {
     this.mainDoor = model.mainDoor ? new SwingDoor(model.mainDoor) : null;
     this.libraryDoor = model.libraryDoor ? new SwingDoor(model.libraryDoor) : null;
     this.upperDoor = model.upperDoor ? new SwingDoor(model.upperDoor) : null;
-    this.doors = [this.mainDoor, this.libraryDoor, this.upperDoor].filter(Boolean);
+    this.canopyDoor = model.canopyDoor ? new SwingDoor(model.canopyDoor) : null;
+    this.doors = [this.mainDoor, this.libraryDoor, this.upperDoor, this.canopyDoor].filter(Boolean);
     this.setView(view);
   }
 

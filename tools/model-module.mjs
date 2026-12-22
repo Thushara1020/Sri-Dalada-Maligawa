@@ -53,7 +53,7 @@ export function createModelModule(root) {
     }
     return {
       faces: FACES, groups, materials: tex, lights, sites, regions: campusRegions,
-      roads: campusRoads, bounds: campusBounds, libraryAccess, mainDoor: templeMainDoor, libraryDoor: libraryDoorSpec, upperDoor: upperDoorSpec, copy, iconPaths: icons,
+      roads: campusRoads, bounds: campusBounds, libraryAccess, canopyAccess, canopyDoor: canopyDoorSpec, mainDoor: templeMainDoor, libraryDoor: libraryDoorSpec, upperDoor: upperDoorSpec, copy, iconPaths: icons,
       valid: campusValid, terrain: campusTerrain, sky,
       nearest(position) {
         const region = regionAt(position.x, position.z);

@@ -94,6 +94,7 @@ function canopyView(){
   pillar(i*1.32+.62,-2.36,3.13,.356,2.976)
  }
  roof(0,-3.31,8.16,20.2,13.95,2.68,0xb2482e,.71);
+ const canopyCore=group(0,2,3,30);canopyCore.canopyCore=true;
  // Gilded roof with a broad upswept skirt and closely spaced battens.
  const z=8.56,levels=[[.827,19.5,12.75],[1.047,16.76,10.02],[1.316,15.63,8.87],[4.557,7.17,.42],[4.73,6.91,.19]];
  box(0,.393,z,19.35,.435,12.54,0x794021,'wood');
@@ -127,6 +128,7 @@ function canopyView(){
    spire(s*x,.889,-2.89,.385)
   }
  }
+ group(0,0,-18.25,20);
  box(0,-7,-18.25,28,8.8,8.8,ivory,'lime');roof(0,1.77,-18.25,30,11.322,3.49,clay);
  for(let i=-5;i<=5;i++)verandaDoor(i*2.514,-.122,-13.76,1.445,1.76)
 }

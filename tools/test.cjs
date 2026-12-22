@@ -40,7 +40,7 @@ function checks() {
     'floorboards', 'cloth', 'book', 'mandala', 'incense', 'parchment', 'halo', 'display0',
     'display1', 'label0', 'label1', 'label2', 'label3', 'label4', 'label5', 'plain',
     'stone', 'lime', 'lawn', 'paving', 'trim', 'light', 'brass', 'water', 'wood',
-    'tiles', 'plant', 'flowers', 'crown0', 'crown1', 'crown2', 'crown3', 'crown4', 'palm', 'librarySign'
+    'tiles', 'plant', 'flowers', 'crown0', 'crown1', 'crown2', 'crown3', 'crown4', 'palm', 'librarySign', 'canopySign'
   ];
   for (const name of materials) {
     const mip = [{ c: new Uint32Array([0xffffffff]), n: 1, m: 0, shift: 0 }];
@@ -113,7 +113,7 @@ function campusChecks(){
   assert(valid(pos.x,pos.z),'Shared-map viewpoint blocked: '+sites[i].name[0]);
  }
  for(const r of campusRegions){
-  if(r.key==='grounds'||r.key==='upper'||r.key==='library')continue;
+  if(r.key==='grounds'||r.key==='upper'||r.key==='library'||r.key==='canopy')continue;
   const view=sites[zone.indexOf(r.key)].view;
   pos.x=r.x+r.entryX;pos.z=r.z-34;
   walk(view[0]-pos.x,view[2]-pos.z);
@@ -165,6 +165,22 @@ function campusChecks(){
  assert(abs(pos.x-8.7)<.01&&area==='lower'&&spot===7,'Cannot return from library to Hevisi hall');
  assert.equal(FACES,libraryScene,'Library stairs replaced the shared scene');
  console.log('Hevisi side stairs → stop 12 library, table and return passed.');
+ // The opposite Hevisi railing now opens to stop 16 on the same map.
+ setAngle(7);pos.x=0;pos.z=canopyAccess.z;high=false;eye=1.74;
+ const canopyScene=FACES;
+ for(const x of [-8.7,-10.1,-13,-17.9,-19.5,-23]){
+  walk(x-pos.x,0);
+  assert(abs(pos.x-x)<.01,'Canopy stairs blocked at '+pos.x+' before '+x);
+ }
+ assert(spot===15&&area==='canopy','Canopy stairs do not reach stop 16');
+ assert(abs(terrain(pos.x,pos.z)-canopyAccess.floor)<.03,'Canopy terrace height');
+ const canopyView=sites[15].view;
+ walk(canopyView[0]-pos.x,canopyView[2]-pos.z);
+ assert(hypot(pos.x-canopyView[0],pos.z-canopyView[2])<.01,'Cannot explore canopy viewpoint');
+ walk(-23-pos.x,canopyAccess.z-pos.z);walk(-8.7-pos.x,0);
+ assert(abs(pos.x+8.7)<.01&&spot===7,'Cannot descend canopy stairs');
+ assert.equal(FACES,canopyScene,'Canopy stairs replaced the scene');
+ console.log('West Hevisi stairs → stop 16 Golden Canopy and return passed.');
  // These journeys deliberately cross grass between the decorative roads.
  setAngle(0);const geometry=FACES;
  for(const [x,z] of [[-60,-15],[-60,45],[-140,45],[-140,135],[-230,135],[-230,225],[-140,225],[-140,315],[-60,315]]){

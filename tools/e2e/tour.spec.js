@@ -272,3 +272,78 @@ test('the upper stair landing has a carved door that opens on click or tap',asyn
   expect(result.scene).toBe(sceneId);expect(result.main).toBe(0);expect(result.library).toBe(0);
   expect(errors).toEqual([]);
 });
+
+test('west Hevisi stairs and a clickable door lead to stop 16 Golden Canopy',async({page},info)=>{
+  const errors=await load(page);
+  const original=await page.evaluate(()=>{
+    const {player,scene}=window.__TEMPLE__;
+    player.clear();player.reducedMotion=false;player.setPose({x:-7,z:31.92,yaw:-Math.PI/2,pitch:-.06});
+    return scene.uuid;
+  });
+  await page.waitForTimeout(250);
+  await page.screenshot({path:info.outputPath('canopy-stairs.png')});
+  const approach=await page.evaluate(()=>{
+    const {player,model}=window.__TEMPLE__,journey=[];
+    for(const x of [-10,-13,-16.5]){player.move(x-player.x,0);journey.push({x:player.x,expected:x,height:model.terrain(player.x,player.z)});}
+    const before=player.x;player.move(-5,0);const blocked=player.x;
+    player.setPose({x:before,yaw:-Math.PI/2,pitch:-.08});
+    return {journey,blocked,doorX:player.canopyDoor.spec.x};
+  });
+  for(const step of approach.journey)expect(Math.abs(step.x-step.expected)).toBeLessThan(.01);
+  expect(approach.journey[2].height).toBeGreaterThan(2.8);
+  expect(approach.blocked).toBeGreaterThan(approach.doorX);
+  await expect(page.getByRole('button',{name:'Open Golden Canopy door'})).toBeVisible();
+  await page.waitForTimeout(150);
+  await page.screenshot({path:info.outputPath('canopy-door-closed.png')});
+  const point=await page.evaluate(()=>{
+    const {player,camera}=window.__TEMPLE__,s=player.canopyDoor.spec;
+    const p=camera.position.clone().set(s.x+.12,s.base+s.height*.55,-s.z+.3).project(camera);
+    return {x:(p.x+1)*innerWidth/2,y:(1-p.y)*innerHeight/2};
+  });
+  if(info.project.name==='mobile')await page.touchscreen.tap(point.x,point.y);else await page.mouse.click(point.x,point.y);
+  await expect.poll(()=>page.evaluate(()=>window.__TEMPLE__.player.canopyDoor.target)).toBe(1);
+  await page.waitForTimeout(180);
+  const partial=await page.evaluate(()=>window.__TEMPLE__.player.canopyDoor.progress);
+  expect(partial).toBeGreaterThan(0);expect(partial).toBeLessThan(1);
+  await page.waitForFunction(()=>window.__TEMPLE__.player.canopyDoor.progress===1);
+  await page.screenshot({path:info.outputPath('canopy-door-open.png')});
+  const through=await page.evaluate(()=>{const {player,model}=window.__TEMPLE__;player.move(-21-player.x,0);return {x:player.x,place:model.nearest(player)}});
+  expect(through.x).toBeCloseTo(-21,2);expect(through.place).toBe(15);
+  await expect(page.locator('#placeName')).toHaveText('Golden Canopy');
+  await page.getByRole('button',{name:'Close Golden Canopy door'}).click();
+  await page.waitForFunction(()=>window.__TEMPLE__.player.canopyDoor.progress===0);
+  const inside=await page.evaluate(()=>{const {player}=window.__TEMPLE__;player.move(6,0);return player.x});
+  expect(inside).toBeLessThan(approach.doorX);
+  await page.keyboard.press('f');
+  await page.waitForFunction(()=>window.__TEMPLE__.player.canopyDoor.progress===1);
+  const view=await page.evaluate(()=>{
+    const {player,model}=window.__TEMPLE__,v=model.sites[15].view;
+    player.move(-23-player.x,0);player.move(v[0]-player.x,v[2]-player.z);
+    player.setPose({yaw:v[3],pitch:v[4]});
+    return {x:player.x,z:player.z,wantX:v[0],wantZ:v[2]};
+  });
+  expect(Math.hypot(view.x-view.wantX,view.z-view.wantZ)).toBeLessThan(.01);
+  await page.waitForTimeout(200);await page.screenshot({path:info.outputPath('golden-canopy-view.png')});
+  const returned=await page.evaluate(()=>{
+    const {player,model,scene}=window.__TEMPLE__;
+    player.move(-23-player.x,model.canopyAccess.z-player.z);player.move(-8.7-player.x,0);
+    return {x:player.x,place:model.nearest(player),height:model.terrain(player.x,player.z),scene:scene.uuid,other:player.doors.filter(d=>d!==player.canopyDoor).map(d=>d.target)};
+  });
+  expect(returned.x).toBeCloseTo(-8.7,2);expect(returned.place).toBe(7);expect(returned.height).toBeLessThan(1.2);
+  expect(returned.scene).toBe(original);expect(returned.other).toEqual([0,0,0]);
+  const outside=await page.evaluate(()=>{
+    const {player,model}=window.__TEMPLE__;
+    player.setPose({x:-45,z:10});
+    const route=[];
+    for(const [x,z] of [[-45,15],[-51,15],[-51,47],[-45,47]]){
+      player.move(x-player.x,z-player.z);route.push({x:player.x,z:player.z,wantX:x,wantZ:z});
+    }
+    player.setPose({x:-51,z:31.92});player.move(12,0);const blockedX=player.x;
+    player.setPose({x:-55,z:20,yaw:Math.atan2(14.44,11.92),pitch:-.19});
+    return {route,blockedX,scene:window.__TEMPLE__.scene.uuid};
+  });
+  for(const step of outside.route)expect(Math.hypot(step.x-step.wantX,step.z-step.wantZ)).toBeLessThan(.01);
+  expect(outside.blockedX).toBeLessThan(-46);expect(outside.scene).toBe(original);
+  await page.waitForTimeout(200);await page.screenshot({path:info.outputPath('canopy-building-from-ground.png')});
+  expect(errors).toEqual([]);
+});

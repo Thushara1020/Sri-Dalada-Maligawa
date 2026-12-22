@@ -20,12 +20,15 @@ export function MapCanvas({ model, player, large = false, onPlace }) {
       for (const region of model.regions) {
         const bounds = region.key === 'lower' ? [-10.7, 18, 10.7, 49.5]
           : region.key === 'upper' ? [-.8, 47.3, 9.12, 67.55]
+          : region.key === 'canopy' ? [-29.5,21.42,-18.5,42.42]
           : region.key === 'library' ? [16.3, 27.22, 25.7, 36.62]
           : [region.x - 18, region.z - 20, region.x + 18, region.z + 20];
         ctx.fillRect(X(bounds[0]), Z(bounds[3]), (bounds[2] - bounds[0]) * scale, (bounds[3] - bounds[1]) * scale);
       }
       const access=model.libraryAccess;
       ctx.fillStyle='#d6b785';ctx.fillRect(X(access.start),Z(access.z+access.halfWidth),(access.landingEnd-access.start)*scale,access.halfWidth*2*scale);
+      const west=model.canopyAccess;
+      ctx.fillRect(X(-west.landingEnd),Z(west.z+west.halfWidth),(west.landingEnd-west.start)*scale,west.halfWidth*2*scale);
       const nearest = model.nearest(player), labels = [];
       ctx.font = `bold ${large ? 20 : 11}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       for (const [i, site] of model.sites.entries()) {
