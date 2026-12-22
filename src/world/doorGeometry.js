@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export function createDoorArtwork(spec, textures) {
   const materials = {
-    wood: new THREE.MeshStandardMaterial({ map: textures.wood, color: spec.id==='library'?'#74452b':'#653321', roughness: .73 }),
+    wood: new THREE.MeshStandardMaterial({ map: textures.wood, color: spec.id==='library'?'#74452b':spec.id==='upper'?'#5d2f20':'#653321', roughness: .73 }),
     recess: new THREE.MeshStandardMaterial({ map: textures.wood, color: '#351b13', roughness: .8 }),
     gold: new THREE.MeshStandardMaterial({ color: '#d6ad58', metalness: .65, roughness: .34 }),
     inlay: new THREE.MeshStandardMaterial({ color: '#9b4b29', roughness: .62 })

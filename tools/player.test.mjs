@@ -118,3 +118,17 @@ test('rotated library doors block both directions and animate independently of t
   assert.equal(door.progress,1,'Door did not open away from somebody at the inside threshold');assert.equal(door.swingDirection,1);
   player.move(-3,0);assert(player.x<4);
 });
+
+test('upper landing door blocks at the correct elevation and opens from either side',()=>{
+  const campus=model(()=>true,()=>3.105);
+  campus.upperDoor={id:'upper',x:4.16,z:47.36,base:3.115,width:1.78,height:2.56,thickness:.14,swingDirection:-1,swingAway:true,openAngle:Math.PI*.47,duration:1.2,interactionDistance:3.6};
+  const player=new PlayerController(campus),door=player.upperDoor;
+  player.setPose({x:4.16,z:45});player.move(0,5);assert(player.z<door.spec.z);
+  assert.equal(player.nearbyDoor(),door);door.toggle(player);
+  for(let i=0;i<100;i++)player.update(1/60);
+  assert.equal(door.progress,1);player.move(0,3);assert(player.z>door.spec.z);
+  door.request(false);for(let i=0;i<100;i++)player.update(1/60);
+  player.move(0,-5);assert(player.z>door.spec.z);
+  door.toggle(player);for(let i=0;i<100;i++)player.update(1/60);
+  assert.equal(door.progress,1);player.move(0,-3);assert(player.z<door.spec.z);
+});

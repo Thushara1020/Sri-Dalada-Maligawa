@@ -15,7 +15,8 @@ export class PlayerController {
     this.reducedMotion = false;
     this.mainDoor = model.mainDoor ? new SwingDoor(model.mainDoor) : null;
     this.libraryDoor = model.libraryDoor ? new SwingDoor(model.libraryDoor) : null;
-    this.doors = [this.mainDoor, this.libraryDoor].filter(Boolean);
+    this.upperDoor = model.upperDoor ? new SwingDoor(model.upperDoor) : null;
+    this.doors = [this.mainDoor, this.libraryDoor, this.upperDoor].filter(Boolean);
     this.setView(view);
   }
 

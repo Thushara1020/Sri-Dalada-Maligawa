@@ -9,6 +9,7 @@ const campusRegions=[],campusRoads=[];
 const campusBounds={left:-310,right:50,near:-45,far:400};
 const libraryAccess={x:21,z:31.92,floor:3.3,base:1.14,start:10.25,end:15.29,landingEnd:16.95,halfWidth:1.2};
 const libraryDoorSpec={id:'library',x:16.14,z:libraryAccess.z,base:3.32,width:1.96,height:2.97,thickness:.14,rotation:-PI/2,swingDirection:-1,swingAway:true,openAngle:PI*.47,duration:1.2,interactionDistance:3.8};
+const upperDoorSpec={id:'upper',x:4.16,z:47.36,base:3.115,width:1.78,height:2.56,thickness:.14,swingDirection:-1,swingAway:true,openAngle:PI*.47,duration:1.2,interactionDistance:3.6};
 function libraryStairFootprint(x,z){return x>=10.02&&x<=libraryAccess.landingEnd&&abs(z-libraryAccess.z)<=libraryAccess.halfWidth}
 function libraryFootprint(x,z){
  const dx=abs(x-libraryAccess.x),dz=abs(z-libraryAccess.z);

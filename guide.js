@@ -34,6 +34,7 @@ const copy={
  enter:['Enter temple','ඇතුළට යන්න'],outside:['To grounds','පිටතට යන්න'],library:['Visit library','පුස්තකාලයට'],allPlaces:['25 places','ස්ථාන 25'],
  openDoor:['Open temple door','දොර අරින්න'],closeDoor:['Close temple door','දොර වසන්න'],door:['Doors','දොරවල්'],doorControl:['Click / Tap · F','Click / තට්ටු කරන්න · F'],
  openLibraryDoor:['Open library door','පුස්තකාල දොර අරින්න'],closeLibraryDoor:['Close library door','පුස්තකාල දොර වසන්න'],
+ openUpperDoor:['Open upper door','ඉහළ දොර අරින්න'],closeUpperDoor:['Close upper door','ඉහළ දොර වසන්න'],
  section4:['Palace and lakeside','මාලිගාව හා වැව අසල'],section5:['Four great devalayas','සතර මහා දේවාල'],
  newWalk:['Guided walk · 16–25','ස්වයංක්‍රීය ගමන · 16–25'],museum:['Museum','කෞතුකාගාරය'],newHall:['New shrine','අලුත් මාලිගාව'],
  reference:['Read more about this site','ස්ථානය ගැන තවත් විස්තර'],section1:['Temple grounds','මාලිගා පරිශ්‍රය'],section2:['Inside the temple','මාලිගාව ඇතුළත'],section3:['Library, halls & museums','පුස්තකාලය, මඩුව සහ කෞතුකාගාර'],

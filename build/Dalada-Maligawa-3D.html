@@ -1698,7 +1698,9 @@ function lowerHalls(){
   for(let i=0;i<12;i++)drum(x,.16*(i+1),13.78+i*.364,.039,.889,.043,ebony,6)
  }
  // Open leaves flank the landing so the staircase continues into the upper hall.
+ const upperLeaves=group(4.16,3.2,19.12,3);upperLeaves.interactiveDoor='upper';
  for(const s of [-1,1])lacquer(4.16+s*1.04,1.88,19.12,.12,2.7,1.48,ebony);
+ group(4.16,3.4,18.34,3);
  framedOpening(4.16,18.34,1.95,2.7,1.87,true);
  gardenOutside(2.94,19.28)
 }
@@ -3190,6 +3192,7 @@ const copy={
  enter:['Enter temple','ඇතුළට යන්න'],outside:['To grounds','පිටතට යන්න'],library:['Visit library','පුස්තකාලයට'],allPlaces:['25 places','ස්ථාන 25'],
  openDoor:['Open temple door','දොර අරින්න'],closeDoor:['Close temple door','දොර වසන්න'],door:['Doors','දොරවල්'],doorControl:['Click / Tap · F','Click / තට්ටු කරන්න · F'],
  openLibraryDoor:['Open library door','පුස්තකාල දොර අරින්න'],closeLibraryDoor:['Close library door','පුස්තකාල දොර වසන්න'],
+ openUpperDoor:['Open upper door','ඉහළ දොර අරින්න'],closeUpperDoor:['Close upper door','ඉහළ දොර වසන්න'],
  section4:['Palace and lakeside','මාලිගාව හා වැව අසල'],section5:['Four great devalayas','සතර මහා දේවාල'],
  newWalk:['Guided walk · 16–25','ස්වයංක්‍රීය ගමන · 16–25'],museum:['Museum','කෞතුකාගාරය'],newHall:['New shrine','අලුත් මාලිගාව'],
  reference:['Read more about this site','ස්ථානය ගැන තවත් විස්තර'],section1:['Temple grounds','මාලිගා පරිශ්‍රය'],section2:['Inside the temple','මාලිගාව ඇතුළත'],section3:['Library, halls & museums','පුස්තකාලය, මඩුව සහ කෞතුකාගාර'],
@@ -3386,6 +3389,7 @@ const campusRegions=[],campusRoads=[];
 const campusBounds={left:-310,right:50,near:-45,far:400};
 const libraryAccess={x:21,z:31.92,floor:3.3,base:1.14,start:10.25,end:15.29,landingEnd:16.95,halfWidth:1.2};
 const libraryDoorSpec={id:'library',x:16.14,z:libraryAccess.z,base:3.32,width:1.96,height:2.97,thickness:.14,rotation:-PI/2,swingDirection:-1,swingAway:true,openAngle:PI*.47,duration:1.2,interactionDistance:3.8};
+const upperDoorSpec={id:'upper',x:4.16,z:47.36,base:3.115,width:1.78,height:2.56,thickness:.14,swingDirection:-1,swingAway:true,openAngle:PI*.47,duration:1.2,interactionDistance:3.6};
 function libraryStairFootprint(x,z){return x>=10.02&&x<=libraryAccess.landingEnd&&abs(z-libraryAccess.z)<=libraryAccess.halfWidth}
 function libraryFootprint(x,z){
  const dx=abs(x-libraryAccess.x),dz=abs(z-libraryAccess.z);

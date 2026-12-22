@@ -60,7 +60,7 @@ test('main doorway and stairs retain their connected rooms without replacing the
     player.reducedMotion = true; player.setPose({ x: 0, z: -.5, yaw: 0, pitch: .08 });
     const checkpoints = [3.65, 10.36, 17.5, model.sites[6].view[2], model.sites[7].view[2], model.sites[8].view[2]];
     for (const z of checkpoints) { player.move(0, z - player.z); visited.push({ expected: z, actual: player.z, place: model.nearest(player) }); }
-    const stairs = [[0, 39.8], [4.16, 39.8], [4.16, 46.9], [4.16, 48.8], [model.sites[9].view[0], model.sites[9].view[2]], [model.sites[10].view[0], model.sites[10].view[2]]];
+    const stairs = [[0, 39.8], [4.16, 39.8], [4.16, 46.9]];
     const upper = [];
     for (const [x, z] of stairs) { player.move(x - player.x, z - player.z); upper.push({ x: player.x, z: player.z, expectedX: x, expectedZ: z, place: model.nearest(player) }); }
     return { visited, upper, original, current: scene.uuid, height: player.y };
@@ -68,8 +68,19 @@ test('main doorway and stairs retain their connected rooms without replacing the
   for (const stop of journey.visited) expect(Math.abs(stop.actual - stop.expected)).toBeLessThan(.01);
   expect(journey.visited.slice(-3).map(stop => stop.place)).toEqual([6, 7, 8]);
   for (const stop of journey.upper) expect(Math.hypot(stop.x - stop.expectedX, stop.z - stop.expectedZ)).toBeLessThan(.01);
-  expect(journey.upper.slice(-2).map(stop => stop.place)).toEqual([9, 10]);
-  expect(journey.current).toBe(journey.original); expect(journey.height).toBeGreaterThan(4.8);
+  await page.getByRole('button',{name:'Open upper door'}).click();
+  await page.waitForFunction(()=>window.__TEMPLE__.player.upperDoor.progress===1,{timeout:10000});
+  const upper=await page.evaluate(()=>{
+    const {player,model,scene}=window.__TEMPLE__,stops=[];
+    for(const z of [48.8,model.sites[9].view[2],model.sites[10].view[2]]){
+      player.move(0,z-player.z);stops.push({z:player.z,expected:z,place:model.nearest(player)});
+    }
+    return {stops,scene:scene.uuid,height:player.y};
+  });
+  for(const stop of upper.stops)expect(Math.abs(stop.z-stop.expected)).toBeLessThan(.01);
+  expect(upper.stops.slice(-2).map(stop=>stop.place)).toEqual([9,10]);
+  expect(upper.scene).toBe(journey.original);expect(upper.height).toBeGreaterThan(4.8);
+  expect(journey.current).toBe(journey.original);
   await expect(page.locator('#placeName')).toHaveText('Sacred chamber');
   await page.screenshot({ path: info.outputPath('sacred-chamber.png') });
   const back = await page.evaluate(() => {
@@ -207,5 +218,57 @@ test('the pictured Hevisi side staircase reaches a clickable library door and re
   });
   for (const step of returned.journey) expect(Math.hypot(step.x - step.expectedX, step.z - step.expectedZ)).toBeLessThan(.01);
   expect(returned.place).toBe(7); expect(returned.height).toBeLessThan(1.2); expect(returned.scene).toBe(original);
+  expect(errors).toEqual([]);
+});
+
+
+test('the upper stair landing has a carved door that opens on click or tap',async({page},info)=>{
+  const errors=await load(page);
+  const sceneId=await page.evaluate(()=>{
+    const {player,scene}=window.__TEMPLE__;
+    player.clear();player.reducedMotion=false;player.setPose({x:4.16,z:45,yaw:0,pitch:-.12});
+    return scene.uuid;
+  });
+  await expect(page.getByRole('button',{name:'Open upper door'})).toBeVisible();
+  const blocked=await page.evaluate(()=>{
+    const {player}=window.__TEMPLE__;player.move(0,5);const z=player.z;
+    player.setPose({x:4.16,z:45,yaw:0,pitch:-.12});return {z,doorZ:player.upperDoor.spec.z};
+  });
+  expect(blocked.z).toBeLessThan(blocked.doorZ);
+  await page.waitForTimeout(150);await page.screenshot({path:info.outputPath('upper-door-closed.png')});
+  const point=await page.evaluate(()=>{
+    const {player,camera}=window.__TEMPLE__,spec=player.upperDoor.spec;
+    const p=camera.position.clone().set(spec.x+.25,spec.base+spec.height*.55,-spec.z+.12).project(camera);
+    return {x:(p.x+1)*innerWidth/2,y:(1-p.y)*innerHeight/2};
+  });
+  if(info.project.name==='mobile')await page.touchscreen.tap(point.x,point.y);else await page.mouse.click(point.x,point.y);
+  await expect.poll(()=>page.evaluate(()=>window.__TEMPLE__.player.upperDoor.target)).toBe(1);
+  await page.waitForTimeout(180);
+  const partial=await page.evaluate(()=>window.__TEMPLE__.player.upperDoor.progress);
+  expect(partial).toBeGreaterThan(0);expect(partial).toBeLessThan(1);
+  await page.waitForFunction(()=>window.__TEMPLE__.player.upperDoor.progress===1,{timeout:10000});
+  await page.screenshot({path:info.outputPath('upper-door-open.png')});
+  if(info.project.name==='mobile'){
+    const pad=await page.locator('#touchPad').boundingBox();
+    await page.mouse.move(pad.x+pad.width/2,pad.y+pad.height/2);await page.mouse.down();
+    await page.mouse.move(pad.x+pad.width/2,pad.y+pad.height/2-32);
+  }else await page.keyboard.down('w');
+  await expect.poll(()=>page.evaluate(()=>window.__TEMPLE__.player.z),{timeout:15000,intervals:[50]}).toBeGreaterThan(48.4);
+  if(info.project.name==='mobile')await page.mouse.up();else await page.keyboard.up('w');
+  await expect(page.getByRole('button',{name:'Close upper door'})).toBeVisible();
+  await page.getByRole('button',{name:'Close upper door'}).click();
+  await page.waitForFunction(()=>window.__TEMPLE__.player.upperDoor.progress===0,{timeout:10000});
+  const inside=await page.evaluate(()=>{const {player}=window.__TEMPLE__;player.move(0,-5);return {z:player.z,doorZ:player.upperDoor.spec.z}});
+  expect(inside.z).toBeGreaterThan(inside.doorZ);
+  await page.keyboard.press('f');
+  await page.waitForFunction(()=>window.__TEMPLE__.player.upperDoor.progress===1,{timeout:10000});
+  const result=await page.evaluate(()=>{
+    const {player,model,scene}=window.__TEMPLE__,visited=[];
+    for(const i of [9,10]){player.move(0,model.sites[i].view[2]-player.z);visited.push(model.nearest(player));}
+    player.move(0,39.8-player.z);player.move(-4.16,0);
+    return {visited,returned:model.nearest(player),floor:model.terrain(player.x,player.z),scene:scene.uuid,main:player.mainDoor.target,library:player.libraryDoor.target};
+  });
+  expect(result.visited).toEqual([9,10]);expect(result.returned).toBe(8);expect(result.floor).toBeLessThan(1.2);
+  expect(result.scene).toBe(sceneId);expect(result.main).toBe(0);expect(result.library).toBe(0);
   expect(errors).toEqual([]);
 });

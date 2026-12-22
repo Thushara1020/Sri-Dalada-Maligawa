@@ -390,7 +390,9 @@ function lowerHalls(){
   for(let i=0;i<12;i++)drum(x,.16*(i+1),13.78+i*.364,.039,.889,.043,ebony,6)
  }
  // Open leaves flank the landing so the staircase continues into the upper hall.
+ const upperLeaves=group(4.16,3.2,19.12,3);upperLeaves.interactiveDoor='upper';
  for(const s of [-1,1])lacquer(4.16+s*1.04,1.88,19.12,.12,2.7,1.48,ebony);
+ group(4.16,3.4,18.34,3);
  framedOpening(4.16,18.34,1.95,2.7,1.87,true);
  gardenOutside(2.94,19.28)
 }

@@ -156,6 +156,8 @@ function Game({ model, resources, lang, setLang, onReady, onError }) {
     };
   }, [modal, open, player, height, reset, interactDoor]);
   useEffect(() => { document.body.classList.toggle('photo', photo); return () => document.body.classList.remove('photo'); }, [photo]);
+  const doorActionSuffix=doorState.id==='library'?'LibraryDoor':doorState.id==='upper'?'UpperDoor':'Door';
+  const doorActionLabel=t((doorState.open?'close':'open')+doorActionSuffix);
 
   return <main id="tour">
     <SceneBoundary onError={onError}><TempleScene model={model} resources={resources} player={player} evening={evening} paused={Boolean(modal)}
@@ -186,8 +188,8 @@ function Game({ model, resources, lang, setLang, onReady, onError }) {
     </div>
     <Joystick player={player} label={t('walk')} />
     {doorState.near&&!modal&&!photo&&<button id="doorAction" className="textButton glass hud" onClick={()=>interactDoor()}
-      aria-label={t(doorState.id==='library'?(doorState.open?'closeLibraryDoor':'openLibraryDoor'):(doorState.open?'closeDoor':'openDoor'))} aria-pressed={doorState.open}>
-      {icon('door')}<span>{t(doorState.id==='library'?(doorState.open?'closeLibraryDoor':'openLibraryDoor'):(doorState.open?'closeDoor':'openDoor'))}</span><kbd>F</kbd>
+      aria-label={doorActionLabel} aria-pressed={doorState.open}>
+      {icon('door')}<span>{doorActionLabel}</span><kbd>F</kbd>
     </button>}
     <button id="map" className="hud" aria-label={t('map')} onClick={() => open('map')}>
       <MapCanvas model={model} player={player} />
