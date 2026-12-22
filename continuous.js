@@ -60,7 +60,7 @@ function indexCampusGeometry(){
    }
  };
  for(const group of groups){
-  if(group.leaves)continue;
+  if(group.leaves||group.interactiveDoor)continue;
   for(let j=group.from;j<group.to;j++){
    const face=FACES[j],vertices=face.vt;
    const xs=vertices.map(p=>p.x),zs=vertices.map(p=>p.z),ys=vertices.map(p=>p.y);

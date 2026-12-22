@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { TempleDoor } from './TempleDoor.jsx';
 
 function Environment({ resources, evening }) {
   const { scene } = useThree();
@@ -53,7 +54,7 @@ function Lighting({ model, player, evening }) {
   </>;
 }
 
-function CameraController({ model, resources, player, paused, onPlace, onReady }) {
+function CameraController({ model, resources, player, paused, onPlace, onReady, onDoorState }) {
   const { camera, gl, size, scene } = useThree();
   const counter = useRef(0), projection = useRef('');
   useEffect(() => {
@@ -74,8 +75,11 @@ function CameraController({ model, resources, player, paused, onPlace, onReady }
       camera.updateProjectionMatrix();
     }
     counter.current += delta;
-    if (counter.current > .1) { counter.current = 0; onPlace(model.nearest(player)); }
-  });
+    if (counter.current > .1) {
+      counter.current = 0; onPlace(model.nearest(player));
+      if (player.mainDoor) onDoorState({ near: player.mainDoor.canInteract(player), open: player.mainDoor.target === 1, moving: player.mainDoor.moving });
+    }
+  }, -2);
   return null;
 }
 
@@ -84,29 +88,31 @@ function WebGLFallback({ onError }) {
   return null;
 }
 
-export function TempleScene({ model, resources, player, evening, paused, onPlace, onReady, onError, label }) {
-  const drag = useRef(null);
+export function TempleScene({ model, resources, player, evening, paused, onPlace, onReady, onError, onDoorState, onDoorInteract, label }) {
+  const drag = useRef(null), eventSource = useRef(null);
   const stopDrag = event => {
     if (drag.current?.id !== event.pointerId) return;
     drag.current = null;
     if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
   };
   useEffect(() => { if (paused) drag.current = null; }, [paused]);
-  return <div id="scene" role="application" aria-label={label} tabIndex={0}
+  return <div id="scene" ref={eventSource} role="application" aria-label={label} tabIndex={0}
     onPointerDown={event => {
       if (paused || event.button !== 0 || drag.current) return;
-      drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, moved: false };
       event.currentTarget.setPointerCapture(event.pointerId);
     }}
     onPointerMove={event => {
       const last = drag.current;
       if (!last || last.id !== event.pointerId || paused) return;
+      if (!last.moved && Math.hypot(event.clientX-last.startX,event.clientY-last.startY)<5) return;
+      last.moved = true;
       player.look(event.clientX - last.x, event.clientY - last.y, event.currentTarget.clientHeight);
       last.x = event.clientX; last.y = event.clientY;
     }}
     onPointerUp={stopDrag} onPointerCancel={stopDrag} onLostPointerCapture={() => { drag.current = null; }}
     onWheel={event => { player.focal = THREE.MathUtils.clamp(player.focal * Math.exp(-.001 * event.deltaY), .46, 1.45); }}>
-    <Canvas shadows dpr={[1, 1.5]} camera={{ near: .08, far: 550, fov: 60 }}
+    <Canvas shadows eventSource={eventSource} eventPrefix="client" dpr={[1, 1.5]} camera={{ near: .08, far: 550, fov: 60 }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       fallback={<WebGLFallback onError={onError} />}
       onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.05; }}>
@@ -118,7 +124,8 @@ export function TempleScene({ model, resources, player, evening, paused, onPlace
         {resources.billboards.map(mesh => <mesh key={'trees-' + mesh.key} geometry={mesh.geometry}
           material={mesh.material} frustumCulled={false} dispose={null} />)}
       </group>
-      <CameraController model={model} resources={resources} player={player} paused={paused} onPlace={onPlace} onReady={onReady} />
+      {player.mainDoor && <TempleDoor door={player.mainDoor} player={player} resources={resources} paused={paused} onInteract={onDoorInteract} />}
+      <CameraController model={model} resources={resources} player={player} paused={paused} onPlace={onPlace} onReady={onReady} onDoorState={onDoorState} />
     </Canvas>
   </div>;
 }

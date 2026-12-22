@@ -51,6 +51,9 @@ test('renders the original campus in React Three Fiber and supports manual contr
 
 test('main doorway and stairs retain their connected rooms without replacing the scene', async ({ page }, info) => {
   const errors = await load(page);
+  await page.evaluate(() => window.__TEMPLE__.player.setPose({ x: 0, z: 14, yaw: 0, pitch: -.09 }));
+  await page.getByRole('button', { name: 'Open temple door' }).click();
+  await page.waitForFunction(() => window.__TEMPLE__.player.mainDoor.progress === 1);
   const journey = await page.evaluate(() => {
     const { player, model, scene } = window.__TEMPLE__;
     const original = scene.uuid, visited = [];
@@ -75,6 +78,63 @@ test('main doorway and stairs retain their connected rooms without replacing the
     return { x: player.x, z: player.z, place: model.nearest(player) };
   });
   expect(Math.abs(back.z - 17.5)).toBeLessThan(.01); expect(back.place).toBeLessThan(6);
+  expect(errors).toEqual([]);
+});
+
+test('carved temple door opens on a click or tap and blocks walking while closed', async ({ page }, info) => {
+  const errors = await load(page);
+  await page.evaluate(() => {
+    const { player } = window.__TEMPLE__;
+    player.reducedMotion = false; player.clear();
+    player.setPose({ x: 0, z: 13.8, yaw: 0, pitch: -.09 });
+  });
+  await expect(page.getByRole('button', { name: 'Open temple door' })).toBeVisible();
+  const collision = await page.evaluate(() => {
+    const { player } = window.__TEMPLE__;
+    player.move(0, 7); const stoppedAt = player.z;
+    player.setPose({ x: 0, z: 13.8, yaw: 0, pitch: -.09 });
+    return stoppedAt;
+  });
+  expect(collision).toBeLessThan(18);
+  await page.waitForTimeout(120);
+  await page.screenshot({ path: info.outputPath('carved-door-closed.png') });
+  async function doorPoint() {
+    return page.evaluate(() => {
+      const { player, camera } = window.__TEMPLE__;
+      const point = camera.position.clone().set(.6, 3, -player.mainDoor.spec.z + .14).project(camera);
+      return { x: (point.x + 1) * innerWidth / 2, y: (1 - point.y) * innerHeight / 2 };
+    });
+  }
+  // Looking around from the door must not be interpreted as clicking it.
+  const drag = await doorPoint();
+  await page.mouse.move(drag.x, drag.y); await page.mouse.down();
+  await page.mouse.move(drag.x + 65, drag.y + 15, { steps: 5 }); await page.mouse.up();
+  expect(await page.evaluate(() => window.__TEMPLE__.player.mainDoor.target)).toBe(0);
+  await page.evaluate(() => window.__TEMPLE__.player.setPose({ yaw: 0, pitch: -.09 }));
+  await page.waitForTimeout(100);
+  const point = await doorPoint();
+  if (info.project.name === 'mobile') await page.touchscreen.tap(point.x, point.y);
+  else await page.mouse.click(point.x, point.y);
+  await expect.poll(() => page.evaluate(() => window.__TEMPLE__.player.mainDoor.target)).toBe(1);
+  await page.waitForTimeout(180);
+  const progress = await page.evaluate(() => window.__TEMPLE__.player.mainDoor.progress);
+  expect(progress).toBeGreaterThan(0); expect(progress).toBeLessThan(1);
+  await page.waitForFunction(() => window.__TEMPLE__.player.mainDoor.progress === 1);
+  await page.screenshot({ path: info.outputPath('carved-door-open.png') });
+  const entered = await page.evaluate(() => {
+    const { player, model } = window.__TEMPLE__;
+    player.move(0, model.sites[6].view[2] - player.z);
+    return { z: player.z, place: model.nearest(player), expected: model.sites[6].view[2] };
+  });
+  expect(Math.abs(entered.z - entered.expected)).toBeLessThan(.01); expect(entered.place).toBe(6);
+  await page.getByRole('button', { name: 'Close temple door' }).click();
+  await page.waitForFunction(() => window.__TEMPLE__.player.mainDoor.progress === 0);
+  const stopped = await page.evaluate(() => { const { player } = window.__TEMPLE__; player.move(0, -5); return player.z; });
+  expect(stopped).toBeGreaterThan(await page.evaluate(() => window.__TEMPLE__.player.mainDoor.spec.z));
+  await page.keyboard.press('f');
+  await page.waitForFunction(() => window.__TEMPLE__.player.mainDoor.progress === 1);
+  const returned = await page.evaluate(() => { const { player } = window.__TEMPLE__; player.move(0, 15.5 - player.z); return player.z; });
+  expect(Math.abs(returned - 15.5)).toBeLessThan(.01);
   expect(errors).toEqual([]);
 });
 

@@ -1,3 +1,5 @@
+import { SwingDoor } from './SwingDoor.js';
+
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 // The model owns the floor and collision queries; the player owns movement.
@@ -11,6 +13,7 @@ export class PlayerController {
     this.eyeHeight = 1.74;
     this.distance = 0;
     this.reducedMotion = false;
+    this.mainDoor = model.mainDoor ? new SwingDoor(model.mainDoor) : null;
     this.setView(view);
   }
 
@@ -35,7 +38,9 @@ export class PlayerController {
   }
 
   canStep(x, z) {
-    return this.model.valid(x, z) && this.model.terrain(x, z) - this.model.terrain(this.x, this.z) <= .45;
+    const feet = this.model.terrain(x, z);
+    return this.model.valid(x, z) && feet - this.model.terrain(this.x, this.z) <= .45
+      && (!this.mainDoor || !this.mainDoor.blocks(x, z, feet));
   }
 
   move(dx, dz) {
@@ -58,6 +63,7 @@ export class PlayerController {
 
   update(delta) {
     const dt = Math.min(.08, Math.max(0, delta));
+    this.mainDoor?.update(dt, this);
     const held = (...keys) => keys.some(key => this.keys.has(key)) ? 1 : 0;
     this.yaw += (held('arrowright', 'e') - held('arrowleft', 'q')) * dt * 1.46;
     this.pitch = clamp(this.pitch + (held('pagedown', 'k') - held('pageup', 'i')) * dt, -1.05, 1.12);

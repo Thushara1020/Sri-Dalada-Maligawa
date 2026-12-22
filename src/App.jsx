@@ -74,6 +74,7 @@ function InfoDialog({ model, player, modal, lang, onClose, onAbout }) {
         <div className="row"><span>{lang ? 'වේගයෙන් ඇවිදින්න' : 'Walk faster'}</span><b>Shift</b></div>
         <div className="row"><span>{t('map')}</span><b>M</b></div>
         <div className="row"><span>{t('camera')}</span><b>C</b></div>
+        <div className="row"><span>{t('door')}</span><b>{t('doorControl')}</b></div>
         <div className="row"><span>{t('start')}</span><b>R</b></div>
         <p className="note">{t('tip')}</p><p className="note">{t('note')}</p>
       </>}
@@ -93,6 +94,7 @@ function Game({ model, resources, lang, setLang, onReady, onError }) {
   const [modal, setModal] = useState(null), [evening, setEvening] = useState(false);
   const [sounding, setSounding] = useState(false), [photo, setPhoto] = useState(false), [full, setFull] = useState(false);
   const [notice, setNotice] = useState('');
+  const [doorState, setDoorState] = useState({near:false,open:false,moving:false});
   const audio = useRef(null), toastTimer = useRef(null);
   const t = key => model.copy[key][lang];
   const icon = name => <Icon paths={model.iconPaths} name={name} />;
@@ -103,6 +105,12 @@ function Game({ model, resources, lang, setLang, onReady, onError }) {
   const close = useCallback(() => { player.clear(); setModal(null); }, [player]);
   const height = useCallback(() => { player.high = !player.high; player.updateHeight(); }, [player]);
   const reset = useCallback(() => { player.clear(); player.setView(model.sites[0].view); setPlace(model.nearest(player)); }, [model, player]);
+  const updateDoorState = useCallback(next => setDoorState(previous => previous.near===next.near&&previous.open===next.open&&previous.moving===next.moving?previous:next), []);
+  const interactDoor = useCallback(() => {
+    if (!player.mainDoor?.canInteract(player)) return;
+    player.mainDoor.toggle();
+    updateDoorState({near:true,open:player.mainDoor.target===1,moving:player.mainDoor.moving});
+  }, [player,updateDoorState]);
   const ready = useCallback(data => {
     if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) window.__TEMPLE__ = { ...data, ready: true };
     onReady();
@@ -132,6 +140,7 @@ function Game({ model, resources, lang, setLang, onReady, onError }) {
       if (key === 'm') open('map');
       if (key === 'c') height();
       if (key === 'r') reset();
+      if (key === 'f') interactDoor();
       if (key === '?' || key === '/') open('help');
       if (key === 'h') setPhoto(value => !value);
       if (key === 'escape') { player.clear(); setPhoto(false); }
@@ -144,12 +153,12 @@ function Game({ model, resources, lang, setLang, onReady, onError }) {
       window.removeEventListener('keydown', down); window.removeEventListener('keyup', up);
       window.removeEventListener('blur', clear); document.removeEventListener('visibilitychange', clear);
     };
-  }, [modal, open, player, height, reset]);
+  }, [modal, open, player, height, reset, interactDoor]);
   useEffect(() => { document.body.classList.toggle('photo', photo); return () => document.body.classList.remove('photo'); }, [photo]);
 
   return <main id="tour">
     <SceneBoundary onError={onError}><TempleScene model={model} resources={resources} player={player} evening={evening} paused={Boolean(modal)}
-      onPlace={setPlace} onReady={ready} onError={onError} label={t('scene')} /></SceneBoundary>
+      onPlace={setPlace} onReady={ready} onError={onError} onDoorState={updateDoorState} onDoorInteract={interactDoor} label={t('scene')} /></SceneBoundary>
     <div className="shade" />
     <header className="hud">
       <div className="identity"><img src={lotus} alt="" /><div><h1>{t('title')}</h1><div className="eyebrow">{t('city')}</div></div></div>
@@ -175,6 +184,10 @@ function Game({ model, resources, lang, setLang, onReady, onError }) {
       <button className="set" id="camera" aria-label={t('angle')} onClick={height}><kbd>C</kbd><span>{t('camera')}</span></button>
     </div>
     <Joystick player={player} label={t('walk')} />
+    {doorState.near&&!modal&&!photo&&<button id="doorAction" className="textButton glass hud" onClick={interactDoor}
+      aria-label={t(doorState.open?'closeDoor':'openDoor')} aria-pressed={doorState.open}>
+      {icon('door')}<span>{t(doorState.open?'closeDoor':'openDoor')}</span><kbd>F</kbd>
+    </button>}
     <button id="map" className="hud" aria-label={t('map')} onClick={() => open('map')}>
       <MapCanvas model={model} player={player} />
       <span className="mapSymbol">{icon('map')}<span>{t('allPlaces')}</span></span>

@@ -810,6 +810,7 @@ function screen(x,y,z){
 // exterior. East (towards the entrance) is the positive z axis.
 const white=0xfff8ea, ivory=0xfff2d5, clay=0xcc593a, burgundy=0x823525, teak=0x67392a, ink=0x302723, gold=0xffc452, stone=0xb8aea2, black=0x263136;
 const flags=[0x1856ca,0xffcd27,0xf43924,0xfffcf7,0xff8724];let lights=[],blocks=[];
+const templeMainDoor={x:0,z:17.6,base:1.17,width:3.32,height:4.08,thickness:.18,openAngle:PI*.51,duration:1.25,interactionDistance:5.8};
 const point=(x,y,z)=>[x,y,z],plus=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mult=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],lerp=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
 function plane(x,y,z,w,d,c,t='plain'){
  polygon([[x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2]],c,t)
@@ -993,6 +994,8 @@ function halls(){
  for(const s of [-1,1])box(s*1.88,1.12,18.2,.29,4.28,.32,0x382222,'wood');
  box(0,5.24,18.2,4.05,.16,.32,0x382222,'wood');
  for(let s of [-1,1]){
+  const leafGroup=group(s*.848,3.23,18,3);
+  leafGroup.interactiveDoor='temple-main';
   const firstLeafFace=FACES.length;
   box(s*.848,1.17,18,1.65,4.12,.19,0x944727,'wood');
   for(let row=0;row<3;row++){
@@ -1009,6 +1012,7 @@ function halls(){
    for(const v of face.vt){const x=v.x-hinge,z=v.z-18;v.x=hinge+x*cs-z*sn;v.z=18+x*sn+z*cs}
   }
  }
+ group(0,4,18,10);
  box(0,5.92,17.74,5.14,.53,.48,0xffdd98,'trim');
  for(let k of [-1,1]){
   for(let m=0;m<3;m++)pillar(k*(2.04+1.78*m),1.19,17.83,.46,5.84);
@@ -3184,13 +3188,14 @@ const copy={
  help:['Walking controls','ගමන් කරන ආකාරය'],evening:['Switch to dusk','සැඳෑ දසුනට මාරු වන්න'],day:['Switch to daylight','දිවා දසුනට මාරු වන්න'],
  angle:['Change camera height','කැමරාවේ උස වෙනස් කරන්න'],guide:['Guided walk','ස්වයංක්‍රීය ගමන'],stop:['Stop walk','නවත්වන්න'],
  enter:['Enter temple','ඇතුළට යන්න'],outside:['To grounds','පිටතට යන්න'],library:['Visit library','පුස්තකාලයට'],allPlaces:['25 places','ස්ථාන 25'],
+ openDoor:['Open temple door','දොර අරින්න'],closeDoor:['Close temple door','දොර වසන්න'],door:['Temple door','මාලිගාවේ දොර'],doorControl:['Click / Tap · F','Click / තට්ටු කරන්න · F'],
  section4:['Palace and lakeside','මාලිගාව හා වැව අසල'],section5:['Four great devalayas','සතර මහා දේවාල'],
  newWalk:['Guided walk · 16–25','ස්වයංක්‍රීය ගමන · 16–25'],museum:['Museum','කෞතුකාගාරය'],newHall:['New shrine','අලුත් මාලිගාව'],
  reference:['Read more about this site','ස්ථානය ගැන තවත් විස්තර'],section1:['Temple grounds','මාලිගා පරිශ්‍රය'],section2:['Inside the temple','මාලිගාව ඇතුළත'],section3:['Library, halls & museums','පුස්තකාලය, මඩුව සහ කෞතුකාගාර'],
  map:['Explore the map','පරිසරයේ සිතියම'],close:['Close','වසන්න'],show:['Show controls','පාලක පෙන්වන්න'],
  ground:['Walking view','සාමාන්‍ය දසුන'],raised:['High view','ඉහළ දසුන'],back:['Return to walk','නැවත ගමනට'],
  source:['Read more on the temple website','මාලිගාවේ වෙබ් අඩවියෙන් වැඩි විස්තර'],photo:['Hide controls','පාලක සඟවන්න'],
- tip:['Walk freely across the open grounds with W A S D or the joystick. You can leave the paths and approach buildings from any direction. Drag to look around, hold Shift to walk faster, and press M to see your position. Map labels show information about places. R returns to the entrance.','W A S D හෝ ජොයිස්ටික් එකෙන් විවෘත භූමිය පුරා නිදහසේ ඇවිදින්න. පාරෙන් ඉවතට ගොස් ඕනෑම දිශාවකින් ගොඩනැගිලි වෙත ළඟා වෙන්න පුළුවන්. වටපිට බලන්න තිරය ඇදගෙන යන්න. වේගයෙන් ඇවිදින්න Shift ඔබාගෙන ඉන්න. M මඟින් ඔයා ඉන්න තැන බලන්න. සිතියමේ නම්වලින් ස්ථාන ගැන විස්තර කියවන්න. R මඟින් පිවිසුමට නැවත යන්න.'],
+ tip:['Click or tap the main wooden door to open it. Walk freely across the open grounds with W A S D or the joystick. You can leave the paths and approach buildings from any direction. Drag to look around, hold Shift to walk faster, and press M to see your position. Map labels show information about places. R returns to the entrance.','ප්‍රධාන ලී දොර click කර හෝ තට්ටු කර විවෘත කරන්න. W A S D හෝ ජොයිස්ටික් එකෙන් විවෘත භූමිය පුරා නිදහසේ ඇවිදින්න. පාරෙන් ඉවතට ගොස් ඕනෑම දිශාවකින් ගොඩනැගිලි වෙත ළඟා වෙන්න පුළුවන්. වටපිට බලන්න තිරය ඇදගෙන යන්න. වේගයෙන් ඇවිදින්න Shift ඔබාගෙන ඉන්න. M මඟින් ඔයා ඉන්න තැන බලන්න. සිතියමේ නම්වලින් ස්ථාන ගැන විස්තර කියවන්න. R මඟින් පිවිසුමට නැවත යන්න.'],
  mobile:['Move with the joystick. Swipe the view to look around.','ගමන් කරන්න වම් පස ජොයිස්ටික් එක භාවිත කරන්න. වටපිට බලන්න තිරය මත ඇඟිල්ල ඇදගෙන යන්න.'],
  note:['An independent 3D interpretation. The route, rooms, sacred objects and museum displays are illustrative.','මෙය ස්වාධීනව නිර්මාණය කළ ත්‍රිමාණ ආකෘතියකි. ගමන් මාර්ග, කුටි, පූජනීය වස්තු හා කෞතුකාගාර ප්‍රදර්ශන සංකේතාත්මකව නිරූපණය කර ඇත.'],
  noFull:['Full screen is unavailable in this browser.','මෙම බ්‍රවුසරයේ සම්පූර්ණ තිරය භාවිත කළ නොහැක.'],
@@ -3431,7 +3436,7 @@ function indexCampusGeometry(){
    }
  };
  for(const group of groups){
-  if(group.leaves)continue;
+  if(group.leaves||group.interactiveDoor)continue;
   for(let j=group.from;j<group.to;j++){
    const face=FACES[j],vertices=face.vt;
    const xs=vertices.map(p=>p.x),zs=vertices.map(p=>p.z),ys=vertices.map(p=>p.y);

@@ -44,6 +44,7 @@ void main() {
 
 export function createThreeResources(model) {
   const textures = model.materials.map(makeTexture);
+  const texturesByName = Object.fromEntries(model.materials.map((material,i)=>[material.name,textures[i]]));
   const materials = model.materials.map((source, i) => {
     const metal = ['brass', 'goldLeaf', 'giltTile', 'copper'].includes(source.name);
     if (source.unlit || source.name === 'light') {
@@ -57,6 +58,7 @@ export function createThreeResources(model) {
   const buckets = new Map(), trees = new Map(), linearColors = new Map();
   let faces = 0, triangles = 0;
   for (const group of model.groups) {
+    if (group.interactiveDoor) continue;
     if (group.leaves) {
       const face = model.faces[group.from];
       if (!trees.has(face.mat.id)) trees.set(face.mat.id, []);
@@ -130,7 +132,7 @@ export function createThreeResources(model) {
   }
   const counts = { faces, triangles, batches: meshes.length, trees: [...trees.values()].reduce((sum, list) => sum + list.length, 0) };
   model.releaseSourceGeometry();
-  return { meshes, billboards, sky, counts, dispose() {
+  return { meshes, billboards, sky, counts, textures: texturesByName, dispose() {
     meshes.forEach(mesh => mesh.geometry.dispose());
     billboards.forEach(mesh => { mesh.geometry.dispose(); mesh.material.dispose(); });
     materials.forEach(material => material.dispose()); textures.forEach(texture => texture.dispose());

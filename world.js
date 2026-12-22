@@ -3,6 +3,7 @@
 // exterior. East (towards the entrance) is the positive z axis.
 const white=0xfff8ea, ivory=0xfff2d5, clay=0xcc593a, burgundy=0x823525, teak=0x67392a, ink=0x302723, gold=0xffc452, stone=0xb8aea2, black=0x263136;
 const flags=[0x1856ca,0xffcd27,0xf43924,0xfffcf7,0xff8724];let lights=[],blocks=[];
+const templeMainDoor={x:0,z:17.6,base:1.17,width:3.32,height:4.08,thickness:.18,openAngle:PI*.51,duration:1.25,interactionDistance:5.8};
 const point=(x,y,z)=>[x,y,z],plus=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mult=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],lerp=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
 function plane(x,y,z,w,d,c,t='plain'){
  polygon([[x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2]],c,t)
@@ -186,6 +187,8 @@ function halls(){
  for(const s of [-1,1])box(s*1.88,1.12,18.2,.29,4.28,.32,0x382222,'wood');
  box(0,5.24,18.2,4.05,.16,.32,0x382222,'wood');
  for(let s of [-1,1]){
+  const leafGroup=group(s*.848,3.23,18,3);
+  leafGroup.interactiveDoor='temple-main';
   const firstLeafFace=FACES.length;
   box(s*.848,1.17,18,1.65,4.12,.19,0x944727,'wood');
   for(let row=0;row<3;row++){
@@ -202,6 +205,7 @@ function halls(){
    for(const v of face.vt){const x=v.x-hinge,z=v.z-18;v.x=hinge+x*cs-z*sn;v.z=18+x*sn+z*cs}
   }
  }
+ group(0,4,18,10);
  box(0,5.92,17.74,5.14,.53,.48,0xffdd98,'trim');
  for(let k of [-1,1]){
   for(let m=0;m<3;m++)pillar(k*(2.04+1.78*m),1.19,17.83,.46,5.84);

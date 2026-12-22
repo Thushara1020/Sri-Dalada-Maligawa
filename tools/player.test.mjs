@@ -47,3 +47,57 @@ test('long frame gaps are capped and resetting restores a walking view', () => {
   player.high = true; player.clear(); player.setView([4, 8, 5, 1, .2, .7]);
   assert.equal(player.high, false); close(player.y, 1.74); close(player.x, 4); close(player.z, 5);
 });
+
+test('the temple door blocks walking until its hinged leaves clear the entrance', () => {
+  const campus = model();
+  campus.mainDoor = { x: 0, z: 4, base: 0, width: 3.32, height: 4.08, thickness: .18, openAngle: Math.PI * .51, duration: 1.25, interactionDistance: 5.8 };
+  const player = new PlayerController(campus);
+  player.move(0, 6); assert(player.z < 4, 'Closed door allowed walking through');
+  player.setPose({ x: 0, z: 1 }); player.mainDoor.toggle();
+  for (let i = 0; i < 120; i++) player.update(1 / 60);
+  close(player.mainDoor.progress, 1);
+  player.move(0, 5); close(player.z, 6);
+  player.mainDoor.toggle();
+  for (let i = 0; i < 120; i++) player.update(1 / 60);
+  close(player.mainDoor.progress, 0);
+  player.move(0, -5); assert(player.z > 4, 'Closed door allowed exiting through its panels');
+});
+
+test('door motion eases, reverses without a jump, and reopens for an occupied threshold', () => {
+  const campus = model();
+  campus.mainDoor = { x: 0, z: 4, base: 0, width: 3.32, height: 4.08, thickness: .18, openAngle: Math.PI * .51, duration: 1.25, interactionDistance: 5.8 };
+  const player = new PlayerController(campus), door = player.mainDoor;
+  door.toggle(); player.update(.04);
+  assert(door.progress > 0 && door.progress < .01, 'Door should begin gently');
+  for (let i = 0; i < 20; i++) player.update(1 / 60);
+  const before = door.progress; door.toggle(); close(door.progress, before);
+  player.update(1 / 60); assert(door.progress < before, 'Reversing caused an opening jump');
+  door.request(true); for (let i = 0; i < 120; i++) player.update(1 / 60);
+  player.setPose({ x: 0, z: 4 }); door.request(false);
+  for (let i = 0; i < 180; i++) player.update(1 / 60);
+  assert(door.target === 1 && door.progress === 1, 'Door closed over the player');
+});
+
+test('reduced motion opens a door promptly without bypassing its collision', () => {
+  const campus = model();
+  campus.mainDoor = { x: 0, z: 4, base: 0, width: 3.32, height: 4.08, thickness: .18, openAngle: Math.PI * .51, duration: 1.25, interactionDistance: 5.8 };
+  const player = new PlayerController(campus);
+  player.reducedMotion = true;
+  assert(player.mainDoor.blocks(0, 4, 0));
+  player.mainDoor.toggle(); player.update(1 / 60);
+  close(player.mainDoor.progress, 1); assert(!player.mainDoor.blocks(0, 4, 0));
+});
+
+test('door animations settle exactly even when a frame lands just before the end', () => {
+  const campus = model();
+  campus.mainDoor = { x: 0, z: 4, base: 0, width: 3.32, height: 4.08, thickness: .18, openAngle: Math.PI * .51, duration: 1.25, interactionDistance: 5.8 };
+  const player = new PlayerController(campus), door = player.mainDoor;
+  door.request(true);
+  for (let i = 0; i < 15; i++) player.update(.08);
+  player.update(.0499); assert(door.progress < 1 && door.progress > .9999);
+  player.update(.02); assert.equal(door.progress, 1); assert.equal(door.moving, false);
+  door.request(false);
+  for (let i = 0; i < 15; i++) player.update(.08);
+  player.update(.0499); assert(door.progress > 0 && door.progress < .0001);
+  player.update(.02); assert.equal(door.progress, 0); assert.equal(door.moving, false);
+});
