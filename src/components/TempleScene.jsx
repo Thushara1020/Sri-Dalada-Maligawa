@@ -77,7 +77,8 @@ function CameraController({ model, resources, player, paused, onPlace, onReady, 
     counter.current += delta;
     if (counter.current > .1) {
       counter.current = 0; onPlace(model.nearest(player));
-      if (player.mainDoor) onDoorState({ near: player.mainDoor.canInteract(player), open: player.mainDoor.target === 1, moving: player.mainDoor.moving });
+      const door=player.nearbyDoor();
+      onDoorState({id:door?.spec.id??null,near:Boolean(door),open:door?.target===1,moving:door?.moving??false});
     }
   }, -2);
   return null;
@@ -124,7 +125,7 @@ export function TempleScene({ model, resources, player, evening, paused, onPlace
         {resources.billboards.map(mesh => <mesh key={'trees-' + mesh.key} geometry={mesh.geometry}
           material={mesh.material} frustumCulled={false} dispose={null} />)}
       </group>
-      {player.mainDoor && <TempleDoor door={player.mainDoor} player={player} resources={resources} paused={paused} onInteract={onDoorInteract} />}
+      {player.doors.map(door=><TempleDoor key={door.spec.id} door={door} player={player} resources={resources} paused={paused} onInteract={onDoorInteract} />)}
       <CameraController model={model} resources={resources} player={player} paused={paused} onPlace={onPlace} onReady={onReady} onDoorState={onDoorState} />
     </Canvas>
   </div>;

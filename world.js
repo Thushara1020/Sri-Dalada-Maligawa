@@ -3,7 +3,7 @@
 // exterior. East (towards the entrance) is the positive z axis.
 const white=0xfff8ea, ivory=0xfff2d5, clay=0xcc593a, burgundy=0x823525, teak=0x67392a, ink=0x302723, gold=0xffc452, stone=0xb8aea2, black=0x263136;
 const flags=[0x1856ca,0xffcd27,0xf43924,0xfffcf7,0xff8724];let lights=[],blocks=[];
-const templeMainDoor={x:0,z:17.6,base:1.17,width:3.32,height:4.08,thickness:.18,openAngle:PI*.51,duration:1.25,interactionDistance:5.8};
+const templeMainDoor={id:'temple-main',x:0,z:17.6,base:1.17,width:3.32,height:4.08,thickness:.18,openAngle:PI*.51,duration:1.25,interactionDistance:5.8};
 const point=(x,y,z)=>[x,y,z],plus=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mult=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],lerp=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
 function plane(x,y,z,w,d,c,t='plain'){
  polygon([[x-w/2,y,z-d/2],[x+w/2,y,z-d/2],[x+w/2,y,z+d/2],[x-w/2,y,z+d/2]],c,t)

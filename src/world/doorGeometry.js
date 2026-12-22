@@ -3,13 +3,14 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export function createDoorArtwork(spec, textures) {
   const materials = {
-    wood: new THREE.MeshStandardMaterial({ map: textures.wood, color: '#653321', roughness: .73 }),
+    wood: new THREE.MeshStandardMaterial({ map: textures.wood, color: spec.id==='library'?'#74452b':'#653321', roughness: .73 }),
     recess: new THREE.MeshStandardMaterial({ map: textures.wood, color: '#351b13', roughness: .8 }),
     gold: new THREE.MeshStandardMaterial({ color: '#d6ad58', metalness: .65, roughness: .34 }),
     inlay: new THREE.MeshStandardMaterial({ color: '#9b4b29', roughness: .62 })
   };
   const leaves = [-1, 1].map(side => {
-    const width = spec.width / 2, height = spec.height, center = -side * width / 2;
+    // Author the carving once, then fit it to each doorway's width and height.
+    const width = 1.66, height = 4.08, center = -side * width / 2, thickness=.18;
     const parts = Object.fromEntries(Object.keys(materials).map(key => [key, []]));
     function box(kind, x, y, z, w, h, d, angle = 0) {
       const geometry = new THREE.BoxGeometry(w, h, d);
@@ -24,9 +25,9 @@ export function createDoorArtwork(spec, textures) {
       geometry.scale(.032 * scale, .088 * scale, .015);
       geometry.rotateZ(angle); geometry.translate(center + x, y, z); parts.gold.push(geometry);
     }
-    box('wood', 0, height / 2, 0, width - .012, height, spec.thickness);
+    box('wood', 0, height / 2, 0, width - .012, height, thickness);
     for (const face of [-1, 1]) {
-      const front = face * (spec.thickness / 2 + .028);
+      const front = face * (thickness / 2 + .028);
       for (const edge of [-1, 1]) {
         box('wood', edge * (width / 2 - .065), height / 2, front, .13, height, .07);
         box('gold', edge * (width / 2 - .027), height / 2, front + face * .045, .027, height - .035, .02);
@@ -64,6 +65,7 @@ export function createDoorArtwork(spec, textures) {
     }
     const meshes = Object.entries(parts).map(([name, geometries]) => {
       const geometry = mergeGeometries(geometries, false);
+      geometry.scale((spec.width/2)/width,spec.height/height,spec.thickness/thickness);
       geometry.computeBoundingSphere(); geometries.forEach(item => item.dispose());
       return { name, geometry, material: materials[name] };
     });

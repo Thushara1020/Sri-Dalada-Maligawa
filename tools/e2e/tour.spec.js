@@ -138,30 +138,63 @@ test('carved temple door opens on a click or tap and blocks walking while closed
   expect(errors).toEqual([]);
 });
 
-test('the pictured Hevisi side staircase reaches the upstairs library and returns', async ({ page }, info) => {
+test('the pictured Hevisi side staircase reaches a clickable library door and returns', async ({ page }, info) => {
   const errors = await load(page);
   const original = await page.evaluate(() => {
     const { player, model, scene } = window.__TEMPLE__;
-    player.clear(); player.reducedMotion = true;
+    player.clear(); player.reducedMotion = false;
     player.setPose({ x: 8.7, z: model.libraryAccess.z, yaw: Math.PI / 2, pitch: -.1 });
     return scene.uuid;
   });
   await expect(page.locator('#placeName')).toHaveText('Hevisi Mandapaya');
   await page.screenshot({ path: info.outputPath('library-staircase.png') });
-  if (info.project.name === 'mobile') {
-    const pad = await page.locator('#touchPad').boundingBox();
-    await page.mouse.move(pad.x + pad.width / 2, pad.y + pad.height / 2);
-    await page.mouse.down(); await page.mouse.move(pad.x + pad.width / 2, pad.y + pad.height / 2 - 32);
-  } else await page.keyboard.down('w');
-  await expect.poll(() => page.evaluate(() => window.__TEMPLE__.player.x), { timeout: 15000 }).toBeGreaterThan(17.9);
-  if (info.project.name === 'mobile') await page.mouse.up(); else await page.keyboard.up('w');
+  async function forwardUntil(x) {
+    if (info.project.name === 'mobile') {
+      const pad = await page.locator('#touchPad').boundingBox();
+      await page.mouse.move(pad.x + pad.width / 2, pad.y + pad.height / 2);
+      await page.mouse.down(); await page.mouse.move(pad.x + pad.width / 2, pad.y + pad.height / 2 - 32);
+    } else await page.keyboard.down('w');
+    await expect.poll(() => page.evaluate(() => window.__TEMPLE__.player.x), { timeout: 15000 }).toBeGreaterThan(x);
+    if (info.project.name === 'mobile') await page.mouse.up(); else await page.keyboard.up('w');
+  }
+  await forwardUntil(15.35);
+  await expect(page.getByRole('button', { name: 'Open library door' })).toBeVisible();
+  const blocked = await page.evaluate(() => {
+    const { player } = window.__TEMPLE__;
+    player.move(3,0);const stopped=player.x;
+    player.setPose({x:14.2,yaw:Math.PI/2,pitch:0});
+    return {stopped,doorX:player.libraryDoor.spec.x};
+  });
+  expect(blocked.stopped).toBeLessThan(blocked.doorX);
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: info.outputPath('library-door-closed.png') });
+  const point=await page.evaluate(()=>{
+    const {player,camera}=window.__TEMPLE__,spec=player.libraryDoor.spec;
+    const u=.24,v=-.12,c=Math.cos(spec.rotation),s=Math.sin(spec.rotation);
+    const p=camera.position.clone().set(spec.x+u*c-v*s,spec.base+spec.height*.52,-(spec.z+u*s+v*c)).project(camera);
+    return {x:(p.x+1)*innerWidth/2,y:(1-p.y)*innerHeight/2};
+  });
+  if(info.project.name==='mobile')await page.touchscreen.tap(point.x,point.y);else await page.mouse.click(point.x,point.y);
+  await expect.poll(()=>page.evaluate(()=>window.__TEMPLE__.player.libraryDoor.target)).toBe(1);
+  await page.waitForTimeout(180);
+  const partial=await page.evaluate(()=>window.__TEMPLE__.player.libraryDoor.progress);
+  expect(partial).toBeGreaterThan(0);expect(partial).toBeLessThan(1);
+  await page.waitForFunction(()=>window.__TEMPLE__.player.libraryDoor.progress===1,{timeout:10000});
+  await page.screenshot({ path: info.outputPath('library-door-open.png') });
+  await forwardUntil(17.9);
   await expect(page.locator('#placeName')).toHaveText('Pattirippuwa library');
   const arrival = await page.evaluate(() => {
     const { player, model, scene } = window.__TEMPLE__;
-    return { place: model.nearest(player), height: model.terrain(player.x, player.z), scene: scene.uuid };
+    return { place: model.nearest(player), height: model.terrain(player.x, player.z), scene: scene.uuid,mainOpen:player.mainDoor.target };
   });
-  expect(arrival.place).toBe(11); expect(Math.abs(arrival.height - 3.3)).toBeLessThan(.03); expect(arrival.scene).toBe(original);
+  expect(arrival.place).toBe(11); expect(Math.abs(arrival.height - 3.3)).toBeLessThan(.03); expect(arrival.scene).toBe(original);expect(arrival.mainOpen).toBe(0);
   await page.screenshot({ path: info.outputPath('library-inside.png') });
+  await page.getByRole('button',{name:'Close library door'}).click();
+  await page.waitForFunction(()=>window.__TEMPLE__.player.libraryDoor.progress===0,{timeout:10000});
+  const stoppedInside=await page.evaluate(()=>{const {player}=window.__TEMPLE__;player.move(-4,0);return {x:player.x,doorX:player.libraryDoor.spec.x}});
+  expect(stoppedInside.x).toBeGreaterThan(stoppedInside.doorX);
+  await page.keyboard.press('f');
+  await page.waitForFunction(()=>window.__TEMPLE__.player.libraryDoor.progress===1,{timeout:10000});
   const returned = await page.evaluate(() => {
     const { player, model, scene } = window.__TEMPLE__;
     const checkpoints = [[18.7, model.libraryAccess.z], [18.7, model.libraryAccess.z + 2.4], [21, model.libraryAccess.z + 2.4],

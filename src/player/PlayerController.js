@@ -14,6 +14,8 @@ export class PlayerController {
     this.distance = 0;
     this.reducedMotion = false;
     this.mainDoor = model.mainDoor ? new SwingDoor(model.mainDoor) : null;
+    this.libraryDoor = model.libraryDoor ? new SwingDoor(model.libraryDoor) : null;
+    this.doors = [this.mainDoor, this.libraryDoor].filter(Boolean);
     this.setView(view);
   }
 
@@ -40,7 +42,13 @@ export class PlayerController {
   canStep(x, z) {
     const feet = this.model.terrain(x, z);
     return this.model.valid(x, z) && feet - this.model.terrain(this.x, this.z) <= .45
-      && (!this.mainDoor || !this.mainDoor.blocks(x, z, feet));
+      && this.doors.every(door => !door.blocks(x, z, feet));
+  }
+
+  nearbyDoor() {
+    let nearest=null,distance=Infinity;
+    for(const door of this.doors){const d=door.distanceTo(this);if(door.canInteract(this)&&d<distance){nearest=door;distance=d}}
+    return nearest;
   }
 
   move(dx, dz) {
@@ -63,7 +71,7 @@ export class PlayerController {
 
   update(delta) {
     const dt = Math.min(.08, Math.max(0, delta));
-    this.mainDoor?.update(dt, this);
+    this.doors.forEach(door=>door.update(dt,this));
     const held = (...keys) => keys.some(key => this.keys.has(key)) ? 1 : 0;
     this.yaw += (held('arrowright', 'e') - held('arrowleft', 'q')) * dt * 1.46;
     this.pitch = clamp(this.pitch + (held('pagedown', 'k') - held('pageup', 'i')) * dt, -1.05, 1.12);

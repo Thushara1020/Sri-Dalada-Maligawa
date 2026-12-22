@@ -101,3 +101,20 @@ test('door animations settle exactly even when a frame lands just before the end
   player.update(.0499); assert(door.progress > 0 && door.progress < .0001);
   player.update(.02); assert.equal(door.progress, 0); assert.equal(door.moving, false);
 });
+
+test('rotated library doors block both directions and animate independently of the main door', () => {
+  const campus=model();
+  campus.mainDoor={id:'temple-main',x:0,z:4,base:0,width:3.32,height:4.08,thickness:.18,openAngle:Math.PI*.51,duration:1.25,interactionDistance:5.8};
+  campus.libraryDoor={id:'library',x:4,z:0,base:0,width:1.96,height:2.97,thickness:.14,rotation:-Math.PI/2,swingDirection:-1,swingAway:true,openAngle:Math.PI*.47,duration:1.2,interactionDistance:3.8};
+  const player=new PlayerController(campus),door=player.libraryDoor;
+  player.move(6,0);assert(player.x<4,'Closed rotated door did not block entry');
+  assert.equal(player.nearbyDoor(),door);
+  door.toggle(player);for(let i=0;i<100;i++)player.update(1/60);
+  assert.equal(door.progress,1,'Library door did not open next to the front threshold');assert.equal(door.swingDirection,-1);
+  player.move(2,0);assert(player.x>4);assert.equal(player.mainDoor.target,0,'Library interaction opened the main door');
+  door.request(false);for(let i=0;i<100;i++)player.update(1/60);
+  player.move(-4,0);assert(player.x>4,'Closed library door did not block exiting');
+  door.toggle(player);for(let i=0;i<100;i++)player.update(1/60);
+  assert.equal(door.progress,1,'Door did not open away from somebody at the inside threshold');assert.equal(door.swingDirection,1);
+  player.move(-3,0);assert(player.x<4);
+});

@@ -3,7 +3,8 @@ const clamp = value => Math.max(0, Math.min(1, value));
 // The same hinged rectangles drive the rendered leaves and walking collisions.
 export class SwingDoor {
   constructor(spec) {
-    this.spec = spec;
+    this.spec = {rotation:0,...spec};
+    this.swingDirection = spec.swingDirection ?? 1;
     this.progress = 0;
     this.target = 0;
     this.start = 0;
@@ -15,23 +16,30 @@ export class SwingDoor {
   distanceTo(player) { return Math.hypot(player.x - this.spec.x, player.z - this.spec.z); }
   canInteract(player) { return this.distanceTo(player) <= this.spec.interactionDistance; }
 
-  request(open) {
+  request(open, player) {
     const target = open ? 1 : 0;
     if (target === this.target) return;
+    if (open && this.progress === 0 && player && this.spec.swingAway) {
+      const dx=player.x-this.spec.x,dz=player.z-this.spec.z;
+      const localZ=-dx*Math.sin(this.spec.rotation)+dz*Math.cos(this.spec.rotation);
+      this.swingDirection=localZ<0?-1:1;
+    }
     this.start = this.progress;
     this.target = target;
     this.elapsed = 0;
     this.duration = Math.max(.18, Math.abs(target - this.start) * this.spec.duration);
   }
 
-  toggle() { this.request(this.target === 0); }
+  toggle(player) { this.request(this.target === 0, player); }
 
-  angle(side, progress = this.progress) { return side * this.spec.openAngle * progress; }
+  angle(side, progress = this.progress) { return side * this.spec.openAngle * progress * this.swingDirection; }
 
   leaf(side, progress = this.progress) {
     const width = this.spec.width / 2, angle = this.angle(side, progress);
-    const x = this.spec.x + side * width, z = this.spec.z;
-    return { x, z, endX: x - side * width * Math.cos(angle), endZ: z - side * width * Math.sin(angle) };
+    const c=Math.cos(this.spec.rotation),s=Math.sin(this.spec.rotation);
+    const hinge=side*width,endX=hinge-side*width*Math.cos(angle),endZ=-side*width*Math.sin(angle);
+    return {x:this.spec.x+hinge*c,z:this.spec.z+hinge*s,
+      endX:this.spec.x+endX*c-endZ*s,endZ:this.spec.z+endX*s+endZ*c};
   }
 
   blocks(x, z, feet, progress = this.progress) {

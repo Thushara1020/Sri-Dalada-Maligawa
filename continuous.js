@@ -8,6 +8,7 @@ const campusCellSize=4,campusRadius=.16;
 const campusRegions=[],campusRoads=[];
 const campusBounds={left:-310,right:50,near:-45,far:400};
 const libraryAccess={x:21,z:31.92,floor:3.3,base:1.14,start:10.25,end:15.29,landingEnd:16.95,halfWidth:1.2};
+const libraryDoorSpec={id:'library',x:16.14,z:libraryAccess.z,base:3.32,width:1.96,height:2.97,thickness:.14,rotation:-PI/2,swingDirection:-1,swingAway:true,openAngle:PI*.47,duration:1.2,interactionDistance:3.8};
 function libraryStairFootprint(x,z){return x>=10.02&&x<=libraryAccess.landingEnd&&abs(z-libraryAccess.z)<=libraryAccess.halfWidth}
 function libraryFootprint(x,z){
  const dx=abs(x-libraryAccess.x),dz=abs(z-libraryAccess.z);
@@ -145,7 +146,7 @@ function buildCampus(){
  for(let index=0;index<keys.length;index++){
   const key=keys[index];enterArea(key);
   if(key==='library'){
-   group(0,2,-4.535,5);
+   const entranceFrame=group(0,2,-4.535,5);entranceFrame.libraryEntranceFrame=true;
    framedOpening(0,-4.535,2.1,3.05,0,true);
    const eaves=ring(0,4.62,0,5.4,8),crown=ring(0,6.15,0,1.2,8);
    loop(eaves,crown,clay,'tiles');
@@ -180,7 +181,12 @@ function buildCampus(){
      if(key==='lower'&&(abs(f.ny)>.7||min(...zs)>19.4))shell=doorwayPieces(f,[3.0,18.2,5.33,20.5],1.88,7.1,true)
      if(key==='lower')shell=shell.flatMap(part=>doorwayPieces(part,[9.8,1.62,10.7,4.02],-.05,2.7,true))
     }
-    for(const part of shell.flatMap(face=>doorwayPieces(face,g.leaves?null:r.door))){
+    const opening=key==='library'&&!g.libraryEntranceFrame?[-1.23,-5.4,1.23,-3]:r.door;
+    // Clear shelf boards as well as wall faces from the library opening;
+    // keep its floor and the carved entrance frame intact.
+    const clearShelfBoards=key==='library'&&!g.libraryEntranceFrame;
+    for(const part of shell.flatMap(face=>doorwayPieces(face,g.leaves?null:opening,
+      clearShelfBoards ? .015 : -.1,clearShelfBoards ? 3.24 : 3.2,clearShelfBoards))){
      const c=cos(r.rotation),s=sin(r.rotation);
      const vt=part.vt.map(v=>{const p=campusWorld(r,v.x,v.z);return {...v,x:p.x,y:v.y+r.y,z:p.z}});
      mergedFaces.push({...part,vt,nx:part.nx*c-part.nz*s,nz:part.nx*s+part.nz*c});if(g.leaves)leaves={...g.leaves,vt}
@@ -216,8 +222,9 @@ function buildCampus(){
    const x=libraryAccess.start+i*tread,y=libraryAccess.base+i*rise;
    box(x,y,z,.075,.91,.075,redwood,'wood')
   }
-  box(16.86,libraryAccess.floor,libraryAccess.z+s*1.14,.92,2.9,.12,ebony,'wood');
  }
+ const libraryLeaves=group(16.86,4.8,libraryAccess.z,2);libraryLeaves.interactiveDoor='library';
+ for(const s of [-1,1])box(16.86,libraryAccess.floor,libraryAccess.z+s*1.14,.92,2.9,.12,ebony,'wood');
  if(!byName.librarySign)material('librarySign',512,1,(g,n)=>{
   g.fillStyle='#193e39';g.fillRect(0,0,n,n);g.strokeStyle='#efd39a';g.lineWidth=9;g.strokeRect(12,12,n-24,n-24);
   g.fillStyle='#fff0bf';g.textAlign='center';g.textBaseline='middle';g.font='bold 52px sans-serif';g.translate(n/2,n/2);g.scale(1,4.6);g.fillText('12 · LIBRARY',0,0)

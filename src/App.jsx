@@ -94,7 +94,7 @@ function Game({ model, resources, lang, setLang, onReady, onError }) {
   const [modal, setModal] = useState(null), [evening, setEvening] = useState(false);
   const [sounding, setSounding] = useState(false), [photo, setPhoto] = useState(false), [full, setFull] = useState(false);
   const [notice, setNotice] = useState('');
-  const [doorState, setDoorState] = useState({near:false,open:false,moving:false});
+  const [doorState, setDoorState] = useState({id:null,near:false,open:false,moving:false});
   const audio = useRef(null), toastTimer = useRef(null);
   const t = key => model.copy[key][lang];
   const icon = name => <Icon paths={model.iconPaths} name={name} />;
@@ -105,11 +105,12 @@ function Game({ model, resources, lang, setLang, onReady, onError }) {
   const close = useCallback(() => { player.clear(); setModal(null); }, [player]);
   const height = useCallback(() => { player.high = !player.high; player.updateHeight(); }, [player]);
   const reset = useCallback(() => { player.clear(); player.setView(model.sites[0].view); setPlace(model.nearest(player)); }, [model, player]);
-  const updateDoorState = useCallback(next => setDoorState(previous => previous.near===next.near&&previous.open===next.open&&previous.moving===next.moving?previous:next), []);
-  const interactDoor = useCallback(() => {
-    if (!player.mainDoor?.canInteract(player)) return;
-    player.mainDoor.toggle();
-    updateDoorState({near:true,open:player.mainDoor.target===1,moving:player.mainDoor.moving});
+  const updateDoorState = useCallback(next => setDoorState(previous => previous.id===next.id&&previous.near===next.near&&previous.open===next.open&&previous.moving===next.moving?previous:next), []);
+  const interactDoor = useCallback(requested => {
+    const door=requested??player.nearbyDoor();
+    if (!door?.canInteract(player)) return;
+    door.toggle(player);
+    updateDoorState({id:door.spec.id,near:true,open:door.target===1,moving:door.moving});
   }, [player,updateDoorState]);
   const ready = useCallback(data => {
     if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) window.__TEMPLE__ = { ...data, ready: true };
@@ -184,9 +185,9 @@ function Game({ model, resources, lang, setLang, onReady, onError }) {
       <button className="set" id="camera" aria-label={t('angle')} onClick={height}><kbd>C</kbd><span>{t('camera')}</span></button>
     </div>
     <Joystick player={player} label={t('walk')} />
-    {doorState.near&&!modal&&!photo&&<button id="doorAction" className="textButton glass hud" onClick={interactDoor}
-      aria-label={t(doorState.open?'closeDoor':'openDoor')} aria-pressed={doorState.open}>
-      {icon('door')}<span>{t(doorState.open?'closeDoor':'openDoor')}</span><kbd>F</kbd>
+    {doorState.near&&!modal&&!photo&&<button id="doorAction" className="textButton glass hud" onClick={()=>interactDoor()}
+      aria-label={t(doorState.id==='library'?(doorState.open?'closeLibraryDoor':'openLibraryDoor'):(doorState.open?'closeDoor':'openDoor'))} aria-pressed={doorState.open}>
+      {icon('door')}<span>{t(doorState.id==='library'?(doorState.open?'closeLibraryDoor':'openLibraryDoor'):(doorState.open?'closeDoor':'openDoor'))}</span><kbd>F</kbd>
     </button>}
     <button id="map" className="hud" aria-label={t('map')} onClick={() => open('map')}>
       <MapCanvas model={model} player={player} />
